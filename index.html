@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BC Haaga – Euroliiga Chairman</title>
+<style>
+  :root {
+    --bg: #0c0d0e;
+    --surface: #1a1c1e;
+    --surface-2: #24272a;
+    --surface-hover: #2c3034;
+    --green: #14c947;
+    --green-dark: #0fa339;
+    --red: #e52020;
+    --red-dark: #b81414;
+    --amber: #f59e0b;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #2a2d31;
+    --radius: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    background: #050506;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 450px;
+    min-height: 100vh;
+    background: var(--bg);
+    position: relative;
+    padding-bottom: 92px;
+    box-shadow: 0 0 40px rgba(0,0,0,0.8);
+  }
+
+  /* Header */
+  .top-header {
+    padding: 12px 14px 6px;
+  }
+
+  .club-banner {
+    background: var(--green);
+    color: #fff;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    padding: 15px 12px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    box-shadow: 0 4px 14px rgba(20, 201, 71, 0.25);
+  }
+
+  .info-bar {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr 1fr;
+    background: #141618;
+    border-radius: 8px;
+    margin-top: 4px;
+    overflow: hidden;
+    font-size: 11px;
+    color: var(--muted);
+    align-items: center;
+  }
+
+  .info-bar > div {
+    padding: 9px 6px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .info-bar .info-center {
+    background: #232629;
+    color: #fff;
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+
+  /* Main Dashboard */
+  .dashboard {
+    padding: 10px 14px;
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #e5e7eb;
+    margin: 14px 0 8px 2px;
+    letter-spacing: 0.2px;
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.15s ease;
+    position: relative;
+    user-select: none;
+    border: 1px solid rgba(255,255,255,0.03);
+  }
+
+  .card:active {
+    transform: scale(0.96);
+    background: var(--surface-2);
+  }
+
+  .card-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #d1d5db;
+    margin-top: 7px;
+    line-height: 1.15;
+  }
+
+  .card-icon {
+    width: 30px;
+    height: 30px;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card-icon svg {
+    width: 28px;
+    height: 28px;
+    fill: currentColor;
+  }
+
+  /* Team Management Asymmetric Grid */
+  .grid-team {
+    display: grid;
+    grid-template-columns: 1.18fr 1fr 1fr;
+    grid-template-rows: 84px 84px;
+    gap: 8px;
+  }
+
+  .card-first-team {
+    grid-row: span 2;
+    padding: 14px 10px;
+  }
+
+  .stars-pill {
+    background: var(--green);
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 15px;
+    letter-spacing: 1px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .card-first-team .card-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    margin-top: 4px;
+  }
+
+  .card-first-team .ovr-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .status-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 5px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .status-closed { background: var(--red); color: #fff; }
+  .status-open { background: var(--green); color: #fff; }
+
+  /* Club Office Grid */
+  .grid-office {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 84px;
+    gap: 8px;
+  }
+
+  .card-store {
+    background: var(--green);
+  }
+  .card-store:active { background: var(--green-dark); }
+  .card-store .card-icon, .card-store .card-label { color: #fff; }
+
+  .card-finances {
+    grid-column: span 2;
+  }
+
+  .finances-amount {
+    font-size: 21px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -0.3px;
+  }
+
+  .finances-amount.negative {
+    color: #ff5c5c;
+  }
+
+  .badge-count {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: var(--red);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 99px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+  }
+
+  /* Leagues Grid */
+  .grid-leagues {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 84px;
+    gap: 8px;
+  }
+
+  .bonus-dot {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+  }
+
+  /* Form Strip */
+  .form-strip {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin: 22px 0 8px;
+    flex-wrap: wrap;
+  }
+
+  .form-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fff;
+    background: #272a2e;
+  }
+
+  .form-dot.W { background: var(--green); }
+  .form-dot.L { background: var(--red); }
+
+  /* Bottom Action Bar */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 450px;
+    background: rgba(12, 13, 14, 0.96);
+    backdrop-filter: blur(8px);
+    padding: 12px 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    border-top: 1px solid #1e2023;
+    z-index: 40;
+  }
+
+  .btn-bottom {
+    flex: 1;
+    max-width: 155px;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 10px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    transition: transform 0.1s ease, filter 0.15s;
+  }
+
+  .btn-bottom:active { transform: scale(0.96); }
+  .btn-red { background: var(--red); }
+  .btn-green { background: var(--green); }
+  .btn-bottom span.ico { font-size: 16px; line-height: 1; }
+
+  /* Modal / Subview */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    display: none;
+    justify-content: center;
+    align-items: flex-end;
+    z-index: 100;
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal-sheet {
+    width: 100%;
+    max-width: 450px;
+    height: 92vh;
+    background: #111315;
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-top: 1px solid #2a2e33;
+  }
+
+  .modal-header {
+    background: #181a1d;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  .btn-close {
+    background: #2a2e33;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .modal-body {
+    padding: 14px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  /* UI Components inside modals */
+  .panel {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  .row-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .list-item {
+    background: var(--surface-2);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .pos-badge {
+    display: inline-block;
+    background: #12291a;
+    color: var(--green);
+    font-weight: 800;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-right: 5px;
+  }
+
+  .ovr-badge {
+    background: var(--green);
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    min-width: 34px;
+    height: 30px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    color: #fff;
+    background: var(--green);
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-danger { background: var(--red); }
+  .btn-secondary { background: #32363b; }
+  .btn-amber { background: var(--amber); color: #111; }
+  .btn-full { width: 100%; padding: 11px; font-size: 14px; }
+
+  .muted { color: var(--muted); font-size: 12px; }
+  .small { font-size: 11px; color: var(--muted); }
+
+  table.standings {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  table.standings th, table.standings td {
+    padding: 8px 5px;
+    text-align: center;
+    border-bottom: 1px solid #23262a;
+  }
+
+  table.standings th {
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 11px;
+  }
+
+  table.standings td.team-col, table.standings th.team-col {
+    text-align: left;
+  }
+
+  table.standings tr.my-team {
+    background: rgba(20, 201, 71, 0.16);
+    font-weight: 800;
+  }
+
+  table.standings tr.promo td:first-child { color: var(--green); font-weight: 800; }
+  table.standings tr.releg td:first-child { color: var(--red); font-weight: 800; }
+
+  /* Scoreboard */
+  .scoreboard {
+    background: linear-gradient(145deg, #1b221d, #141618);
+    border: 1px solid #2a3b2e;
+    border-radius: 12px;
+    padding: 16px 12px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+
+  .score-teams {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0;
+  }
+
+  .score-num {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 1px;
+  }
+
+  .match-log {
+    background: #0d0f10;
+    border-radius: 8px;
+    padding: 10px;
+    max-height: 220px;
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.5;
+    margin-bottom: 12px;
+    border: 1px solid #222529;
+  }
+
+  .log-line {
+    padding: 4px 0;
+    border-bottom: 1px solid #181a1c;
+  }
+
+  .input-field {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #33383e;
+    background: #141618;
+    color: #fff;
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+
+  .toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #22262a;
+    color: #fff;
+    border-left: 4px solid var(--green);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 200;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    display: none;
+    max-width: 90%;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- TOP HEADER -->
+  <div class="top-header">
+    <div class="club-banner" id="clubNameBanner">BC HAAGA</div>
+    <div class="info-bar">
+      <div id="infoSeason">Kausi 2026/2027</div>
+      <div class="info-center" id="infoRank">6. sija – FIBA Europe Cup</div>
+      <div id="infoWeek">Viikko 1 / 22</div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="dashboard">
+    <!-- TEAM MANAGEMENT -->
+    <div class="section-title">Joukkueen hallinta</div>
+    <div class="grid-team">
+      <div class="card card-first-team" onclick="openView('firstTeam')">
+        <div class="stars-pill" id="teamStars">★★★☆☆</div>
+        <div class="card-label">Edustusjoukkue</div>
+        <div class="ovr-sub" id="teamOvrText">OVR 68 • 10 pelaajaa</div>
+      </div>
+
+      <div class="card" onclick="openView('transferMarket')">
+        <div class="status-pill status-open" id="marketBadge">AVOINNA</div>
+        <div class="card-label">Siirtomarkkinat</div>
+      </div>
+
+      <div class="card" onclick="openView('manager')">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M10 4h4a2 2 0 0 1 2 2v1h4a2 2 0 0 1 2 2v3H2V9a2 2 0 0 1 2-2h4V6a2 2 0 0 1 2-2zm4 3V6h-4v1h4zm8 7v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5h8v1a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-1h8z"/></svg>
+        </div>
+        <div class="card-label">Päävalmentaja</div>
+      </div>
+
+      <div class="card" onclick="openView('youthTeam')">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
+        </div>
+        <div class="card-label">Junioriakatemia</div>
+      </div>
+
+      <div class="card" onclick="openView('playerTraining')">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29z"/></svg>
+        </div>
+        <div class="card-label">Pelaajaharjoittelu</div>
+      </div>
+    </div>
+
+    <!-- CLUB OFFICE -->
+    <div class="section-title">Seuran toimisto</div>
+    <div class="grid-office">
+      <div class="card" onclick="openView('inbox')">
+        <div class="badge-count" id="inboxBadge" style="display:none;">0</div>
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+        </div>
+        <div class="card-label">Saapuneet</div>
+      </div>
+
+      <div class="card" onclick="openView('sponsors')">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M12.5 7.5l-3.5 3.5-2-2L2 14l1.5 1.5L7 12l2 2 5-5 3.5 3.5L22 8l-1.5-1.5L17.5 9.5 12.5 4.5zM2 18h20v2H2z"/></svg>
+        </div>
+        <div class="card-label">Sponsorit</div>
+      </div>
+
+      <div class="card" onclick="openView('trainingCenter')">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2L4 20h16L12 2zm0 5.5L16.5 18h-9L12 7.5z"/></svg>
+        </div>
+        <div class="card-label">Harjoituskeskus</div>
+      </div>
+
+      <div class="card card-store" onclick="openView('store')">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zM7.16 14.26l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 3.5H5.21l-.94-2H1v2h2l3.6 7.59-1.35 2.44C4.52 14.37 5.48 16 7 16h12v-2H7.42c-.14 0-.25-.11-.26-.25z"/></svg>
+        </div>
+        <div class="card-label">Seurakauppa</div>
+      </div>
+
+      <div class="card" onclick="openView('arena')">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M22 10V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4c1.1 0 2 .9 2 2s-.9 2-2 2v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-9 7.5h-2v-2h2v2zm0-4.5h-2v-2h2v2zm0-4.5h-2v-2h2v2z"/></svg>
+        </div>
+        <div class="card-label">Areena</div>
+      </div>
+
+      <div class="card" onclick="openView('scouting')">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        </div>
+        <div class="card-label">Kykyjenetsintä</div>
+      </div>
+
+      <div class="card card-finances" onclick="openView('finances')">
+        <div class="finances-amount" id="cashDisplay">€ 1,20M</div>
+        <div class="card-label">Talous</div>
+      </div>
+    </div>
+
+    <!-- LEAGUES -->
+    <div class="section-title">Sarjat</div>
+    <div class="grid-leagues">
+      <div class="card" onclick="openView('clubStats')">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99zM4 20h16v2H4z"/></svg>
+        </div>
+        <div class="card-label">Seuratilastot</div>
+      </div>
+
+      <div class="card" onclick="openView('schedule')">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"/></svg>
+        </div>
+        <div class="card-label">Otteluohjelma</div>
+      </div>
+
+      <div class="card" onclick="openView('standings')">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+        </div>
+        <div class="card-label">Sarjataulukko</div>
+      </div>
+
+      <div class="card" onclick="openView('dailyBonus')">
+        <div class="bonus-dot" id="bonusDot" style="display:none;"></div>
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+        </div>
+        <div class="card-label">Päivän bonus</div>
+      </div>
+    </div>
+
+    <!-- 10-MATCH FORM STRIP -->
+    <div class="form-strip" id="formStrip"></div>
+  </div>
+
+  <!-- BOTTOM FIXED BAR -->
+  <div class="bottom-bar">
+    <button class="btn-bottom btn-red" onclick="openView('settings')">
+      <span class="ico">⚙</span>
+      <span>Asetukset</span>
+    </button>
+    <button class="btn-bottom btn-green" onclick="handleContinue()">
+      <span class="ico">»</span>
+      <span id="continueLabel">Jatka</span>
+    </button>
+  </div>
+</div>
+
+<!-- MODAL SHEET -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) closeModal()">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Näkymä</div>
+      <button class="btn-close" onclick="closeModal()">Sulje</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SAVE_KEY = 'bc_haaga_chairman_v1';
+
+const TIERS = [
+  {
+    id: 0,
+    name: 'FIBA Europe Cup',
+    short: 'FIBA Europe Cup',
+    tvBonus: 35000,
+    prizeChamp: 450000,
+    baseRating: 66,
+    opponents: [
+      'Kataja Basket', 'BC Kalev/Cramo', 'BK Ventspils', 'Anwil Włocławek',
+      'Södertälje BBK', 'Bakken Bears', 'Niners Chemnitz', 'Cholet Basket',
+      'Brindisi Basket', 'PAOK Thessaloniki', 'Bilbao Basket'
+    ]
+  },
+  {
+    id: 1,
+    name: 'BKT EuroCup',
+    short: 'EuroCup',
+    tvBonus: 95000,
+    prizeChamp: 1200000,
+    baseRating: 76,
+    opponents: [
+      'Joventut Badalona', 'Gran Canaria', 'Ratiopharm Ulm', 'JL Bourg',
+      'Hapoel Tel Aviv', 'Beşiktaş Emlakjet', 'Umana Reyer Venezia', 'Budućnost VOLI',
+      'Cedevita Olimpija', 'Lietkabelis', 'Aris Midea'
+    ]
+  },
+  {
+    id: 2,
+    name: 'Turkish Airlines EuroLeague',
+    short: 'Euroliiga',
+    tvBonus: 240000,
+    prizeChamp: 3500000,
+    baseRating: 86,
+    opponents: [
+      'Real Madrid', 'FC Barcelona', 'Panathinaikos', 'Olympiacos',
+      'Fenerbahçe Beko', 'Anadolu Efes', 'AS Monaco', 'Virtus Bologna',
+      'EA7 Milano', 'Partizan Mozzart', 'Žalgiris Kaunas'
+    ]
+  }
+];
+
+const FIRST_NAMES = [
+  'Mikko', 'Lauri', 'Sasu', 'Elias', 'Olli', 'Miro', 'Aatu', 'Tuomas',
+  'Luka', 'Nikola', 'Marko', 'Stefan', 'Darius', 'Tomas', 'Jalen', 'Marcus',
+  'Devon', 'Trey', 'Kostas', 'Vasilis', 'Sergio', 'Juan', 'Mateo', 'Janis'
+];
+
+const LAST_NAMES = [
+  'Korhonen', 'Mäkinen', 'Nieminen', 'Virtanen', 'Salin', 'Jantunen', 'Valtonen', 'Little',
+  'Petrović', 'Jovanović', 'Kovačević', 'Sabonis', 'Valančiūnas', 'Smith', 'Johnson', 'Williams',
+  'Brown', 'Davis', 'Papadopoulos', 'Sloukas', 'Fernández', 'Llull', 'Bērziņš', 'Šmits'
+];
+
+const POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C'];
+
+const COACH_STYLES = ['Tempo & Kolmoset', 'Kova Puolustus', 'Tasapainoinen', 'Korinaluspeli'];
+
+let state = null;
+let activeMatch = null;
+let currentView = null;
+
+function rand(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function fmtMoney(n) {
+  const neg = n < 0 ? '-' : '';
+  const abs = Math.abs(n);
+  if (abs >= 1000000) return `${neg}€ ${(abs / 1000000).toFixed(2).replace('.', ',')}M`;
+  if (abs >= 1000) return `${neg}€ ${Math.round(abs / 1000)}k`;
+  return `${neg}€ ${Math.round(abs)}`;
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2600);
+}
+
+function createPlayer(minOvr, maxOvr, ageMin = 19, ageMax = 32, forcedPos = null) {
+  const ovr = rand(minOvr, maxOvr);
+  const age = rand(ageMin, ageMax);
+  const pot = Math.min(99, ovr + (age < 23 ? rand(4, 14) : rand(0, 3)));
+  const pos = forcedPos || pick(POSITIONS);
+  const salary = Math.round(Math.pow(Math.max(1, ovr - 52), 2.15) * 28);
+  const value = Math.round(salary * (age < 25 ? 24 : 15));
+  return {
+    id: Math.random().toString(36).slice(2, 9),
+    name: `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`,
+    pos,
+    age,
+    ovr,
+    pot,
+    salary,
+    value,
+    pts: 0,
+    games: 0
+  };
+}
+
+function createCoach(minRating, maxRating) {
+  const rating = rand(minRating, maxRating);
+  return {
+    id: Math.random().toString(36).slice(2, 9),
+    name: `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`,
+    rating,
+    style: pick(COACH_STYLES),
+    salary: Math.round((rating - 45) * 450)
+  };
+}
+
+function generateSchedule(teams) {
+  // 12 teams -> double round-robin = 22 weeks
+  const ids = teams.map(t => t.id);
+  const n = ids.length;
+  const rounds = [];
+  const rot = ids.slice(1);
+
+  for (let r = 0; r < n - 1; r++) {
+    const matches = [];
+    const list = [ids[0], ...rot];
+    for (let i = 0; i < n / 2; i++) {
+      const home = (r % 2 === 0 && i === 0) ? list[n - 1 - i] : list[i];
+      const away = (r % 2 === 0 && i === 0) ? list[i] : list[n - 1 - i];
+      matches.push({ home, away, homeScore: null, awayScore: null });
+    }
+    rounds.push(matches);
+    rot.unshift(rot.pop());
+  }
+  const secondHalf = rounds.map(r => r.map(m => ({ home: m.away, away: m.home, homeScore: null, awayScore: null })));
+  return [...rounds, ...secondHalf];
+}
+
+function buildLeague(tierId, clubName) {
+  const tier = TIERS[tierId];
+  const teams = [{
+    id: 'PLAYER',
+    name: clubName,
+    rating: tier.baseRating,
+    w: 0, l: 0, pf: 0, pa: 0
+  }];
+  tier.opponents.forEach((name, idx) => {
+    teams.push({
+      id: `AI_${idx}`,
+      name,
+      rating: tier.baseRating + rand(-4, 5),
+      w: 0, l: 0, pf: 0, pa: 0
+    });
+  });
+  return {
+    teams,
+    schedule: generateSchedule(teams)
+  };
+}
+
+function createNewGame(clubName = 'BC HAAGA') {
+  const roster = [];
+  POSITIONS.forEach(p => {
+    roster.push(createPlayer(65, 71, 21, 29, p));
+    roster.push(createPlayer(61, 67, 19, 27, p));
+  });
+
+  const youth = [
+    createPlayer(54, 61, 17, 19),
+    createPlayer(53, 60, 17, 19),
+    createPlayer(52, 59, 17, 19)
+  ];
+
+  const league = buildLeague(0, clubName);
+
+  const s = {
+    clubName,
+    season: 2026,
+    tier: 0,
+    week: 1,
+    phase: 'REGULAR', // REGULAR | FINAL4_SEMI | FINAL4_FINAL | OFFSEASON
+    cash: 1200000,
+    ticketPrice: 18,
+    fans: 3200,
+    arenaLevel: 1,       // cap = 2500 + level * 1500
+    trainingLevel: 1,
+    youthLevel: 1,
+    scoutingLevel: 1,
+    storeLevel: 1,
+    coach: createCoach(66, 72),
+    coachMarket: [createCoach(65, 72), createCoach(72, 79), createCoach(80, 87)],
+    sponsor: null,
+    sponsorOffers: generateSponsors(0),
+    roster,
+    youth,
+    transferList: generateTransferList(0, 1),
+    trainedThisWeek: false,
+    bonusClaimedWeek: 0,
+    form: [],
+    inbox: [
+      {
+        id: 'welcome',
+        week: 1,
+        title: 'Tervetuloa puheenjohtajaksi!',
+        body: `Olet ottanut ${clubName} -seuran johtoon FIBA Europe Cupissa. Valitse ensin sponsori, vahvista joukkuetta ja tavoittele nousua Euroliigaan!`,
+        read: false
+      }
+    ],
+    league,
+    finalFour: null,
+    history: {
+      wins: 0,
+      losses: 0,
+      titles: [],
+      seasonsPlayed: 0
+    },
+    lastWeekFinance: { tickets: 0, merch: 0, sponsor: 0, tv: 0, wages: 0, upkeep: 0, net: 0 }
+  };
+  return s;
+}
+
+function generateSponsors(tierId) {
+  const mult = tierId === 0 ? 1 : tierId === 1 ? 2.4 : 5.5;
+  return [
+    { name: 'Haaga Energia', weekly: Math.round(28000 * mult), winBonus: Math.round(8000 * mult), desc: 'Varma viikkotulo' },
+    { name: 'Nordic Hoops Gear', weekly: Math.round(18000 * mult), winBonus: Math.round(22000 * mult), desc: 'Iso voittobonus' },
+    { name: 'Baltic Air', weekly: Math.round(23000 * mult), winBonus: Math.round(14000 * mult), desc: 'Tasapainoinen sopimus' }
+  ];
+}
+
+function generateTransferList(tierId, scoutLvl) {
+  const base = TIERS[tierId].baseRating;
+  const list = [];
+  const count = 5 + scoutLvl;
+  for (let i = 0; i < count; i++) {
+    list.push(createPlayer(base - 4, base + 5 + scoutLvl, 19, 31));
+  }
+  return list.sort((a, b) => b.ovr - a.ovr);
+}
+
+function getTeamOvr() {
+  if (!state.roster.length) return 50;
+  const sorted = [...state.roster].sort((a, b) => b.ovr - a.ovr);
+  const top8 = sorted.slice(0, Math.min(8, sorted.length));
+  const avg = top8.reduce((acc, p) => acc + p.ovr, 0) / top8.length;
+  const coachBonus = (state.coach.rating - 70) * 0.15;
+  return Math.round(avg + coachBonus);
+}
+
+function getArenaCapacity() {
+  return 2500 + state.arenaLevel * 1500;
+}
+
+function isMarketOpen() {
+  return state.phase === 'OFFSEASON' || state.week <= 4 || (state.week >= 11 && state.week <= 14);
+}
+
+function getSortedStandings() {
+  return [...state.league.teams].sort((a, b) => {
+    if (b.w !== a.w) return b.w - a.w;
+    return (b.pf - b.pa) - (a.pf - a.pa);
+  });
+}
+
+function getPlayerRank() {
+  const st = getSortedStandings();
+  return st.findIndex(t => t.id === 'PLAYER') + 1;
+}
+
+function saveGame() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      state = JSON.parse(raw);
+      return;
+    }
+  } catch (e) {}
+  state = createNewGame();
+  saveGame();
+}
+
+function renderDashboard() {
+  document.getElementById('clubNameBanner').textContent = state.clubName;
+  document.getElementById('infoSeason').textContent = `Kausi ${state.season}/${state.season + 1}`;
+  const rank = getPlayerRank();
+  document.getElementById('infoRank').textContent = `${rank}. sija – ${TIERS[state.tier].short}`;
+
+  if (state.phase === 'REGULAR') {
+    document.getElementById('infoWeek').textContent = `Viikko ${state.week} / 22`;
+    document.getElementById('continueLabel').textContent = 'Pelaa kierros';
+  } else if (state.phase === 'FINAL4_SEMI') {
+    document.getElementById('infoWeek').textContent = 'Final Four: Välierä';
+    document.getElementById('continueLabel').textContent = 'Pelaa välierä';
+  } else if (state.phase === 'FINAL4_FINAL') {
+    document.getElementById('infoWeek').textContent = 'Final Four: Finaali';
+    document.getElementById('continueLabel').textContent = 'Pelaa finaali';
+  } else {
+    document.getElementById('infoWeek').textContent = 'Kausitauko';
+    document.getElementById('continueLabel').textContent = 'Uusi kausi';
+  }
+
+  const ovr = getTeamOvr();
+  const starsCount = Math.max(1, Math.min(5, Math.round((ovr - 54) / 7.5)));
+  document.getElementById('teamStars').textContent = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
+  document.getElementById('teamOvrText').textContent = `OVR ${ovr} • ${state.roster.length} pelaajaa`;
+
+  const mBadge = document.getElementById('marketBadge');
+  if (isMarketOpen()) {
+    mBadge.textContent = 'AVOINNA';
+    mBadge.className = 'status-pill status-open';
+  } else {
+    mBadge.textContent = 'SULJETTU';
+    mBadge.className = 'status-pill status-closed';
+  }
+
+  const unread = state.inbox.filter(m => !m.read).length;
+  const ib = document.getElementById('inboxBadge');
+  ib.style.display = unread > 0 ? 'flex' : 'none';
+  ib.textContent = unread;
+
+  const cashEl = document.getElementById('cashDisplay');
+  cashEl.textContent = fmtMoney(state.cash);
+  cashEl.className = 'finances-amount' + (state.cash < 0 ? ' negative' : '');
+
+  const bonusAvail = state.bonusClaimedWeek < state.week;
+  document.getElementById('bonusDot').style.display = bonusAvail ? 'block' : 'none';
+
+  const formStrip = document.getElementById('formStrip');
+  formStrip.innerHTML = '';
+  const recent = state.form.slice(-10);
+  for (let i = 0; i < 10; i++) {
+    const res = recent[i];
+    const dot = document.createElement('div');
+    dot.className = 'form-dot ' + (res || '');
+    dot.textContent = res === 'W' ? 'V' : res === 'L' ? 'H' : '–';
+    formStrip.appendChild(dot);
+  }
+}
+
+function openModal(title, html) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+  currentView = null;
+  renderDashboard();
+}
+
+function openView(view) {
+  currentView = view;
+  if (view === 'firstTeam') renderFirstTeam();
+  else if (view === 'transferMarket') renderTransferMarket();
+  else if (view === 'manager') renderManager();
+  else if (view === 'youthTeam') renderYouthTeam();
+  else if (view === 'playerTraining') renderPlayerTraining();
+  else if (view === 'inbox') renderInbox();
+  else if (view === 'sponsors') renderSponsors();
+  else if (view === 'trainingCenter') renderTrainingCenter();
+  else if (view === 'store') renderStore();
+  else if (view === 'arena') renderArena();
+  else if (view === 'scouting') renderScouting();
+  else if (view === 'finances') renderFinances();
+  else if (view === 'clubStats') renderClubStats();
+  else if (view === 'schedule') renderSchedule();
+  else if (view === 'standings') renderStandings();
+  else if (view === 'dailyBonus') renderDailyBonus();
+  else if (view === 'settings') renderSettings();
+}
+
+/* ================= VIEWS ================= */
+
+function renderFirstTeam() {
+  const sorted = [...state.roster].sort((a, b) => b.ovr - a.ovr);
+  const totalWages = sorted.reduce((s, p) => s + p.salary, 0);
+  let html = `
+    <div class="panel row-between">
+      <div>
+        <div class="small">Joukkueen kokonaisarvo</div>
+        <div style="font-size:18px;font-weight:800;">OVR ${getTeamOvr()}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="small">Viikkopalkat (${sorted.length} pelaajaa)</div>
+        <div style="font-size:15px;font-weight:700;color:var(--amber);">${fmtMoney(totalWages)} / vk</div>
+      </div>
+    </div>
+  `;
+  sorted.forEach(p => {
+    const ppg = p.games ? (p.pts / p.games).toFixed(1) : '0.0';
+    html += `
+      <div class="list-item">
+        <div>
+          <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
+          <div class="small">Ikä ${p.age} • Pot ${p.pot} • ${ppg} pts/o • Palkka ${fmtMoney(p.salary)}/vk</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="ovr-badge">${p.ovr}</div>
+          <button class="btn btn-danger" onclick="sellPlayer('${p.id}')" ${state.roster.length <= 7 ? 'disabled' : ''}>Myy</button>
+        </div>
+      </div>
+    `;
+  });
+  openModal('Edustusjoukkue', html);
+}
+
+function sellPlayer(id) {
+  if (state.roster.length <= 7) return showToast('Vähintään 7 pelaajaa vaaditaan!');
+  const idx = state.roster.findIndex(p => p.id === id);
+  if (idx === -1) return;
+  const p = state.roster[idx];
+  const fee = Math.round(p.value * 0.85);
+  state.roster.splice(idx, 1);
+  state.cash += fee;
+  saveGame();
+  showToast(`${p.name} myyty hintaan ${fmtMoney(fee)}`);
+  renderFirstTeam();
+  renderDashboard();
+}
+
+function renderTransferMarket() {
+  const open = isMarketOpen();
+  let html = `
+    <div class="panel row-between">
+      <div>
+        <div style="font-weight:800;">Siirtoikkuna: ${open ? '<span style="color:var(--green)">AVOINNA</span>' : '<span style="color:var(--red)">SULJETTU</span>'}</div>
+        <div class="small">Avoinna viikoilla 1–4, 11–14 sekä kausitauolla.</div>
+      </div>
+      <div style="font-weight:800;">${fmtMoney(state.cash)}</div>
+    </div>
+  `;
+  if (!open) {
+    html += `<div class="panel muted">Siirtoikkuna on suljettu. Voit silti tarkkailla kykyjenetsijöiden löytämiä kohteita seuraavaa ikkunaa varten.</div>`;
+  }
+  state.transferList.forEach(p => {
+    html += `
+      <div class="list-item">
+        <div>
+          <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
+          <div class="small">Ikä ${p.age} • Pot ${p.pot} • Palkka ${fmtMoney(p.salary)}/vk</div>
+          <div style="font-size:12px;font-weight:700;color:var(--green);margin-top:2px;">Hinta: ${fmtMoney(p.value)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="ovr-badge">${p.ovr}</div>
+          <button class="btn" onclick="buyPlayer('${p.id}')" ${(!open || state.cash < p.value || state.roster.length >= 14) ? 'disabled' : ''}>Osta</button>
+        </div>
+      </div>
+    `;
+  });
+  openModal('Siirtomarkkinat', html);
+}
+
+function buyPlayer(id) {
+  if (!isMarketOpen()) return;
+  if (state.roster.length >= 14) return showToast('Kokoonpano täynnä (max 14 pelaajaa).');
+  const idx = state.transferList.findIndex(p => p.id === id);
+  if (idx === -1) return;
+  const p = state.transferList[idx];
+  if (state.cash < p.value) return showToast('Kassa ei riitä!');
+  state.cash -= p.value;
+  state.roster.push(p);
+  state.transferList.splice(idx, 1);
+  saveGame();
+  showToast(`${p.name} (OVR ${p.ovr}) liittyi seuraan!`);
+  renderTransferMarket();
+  renderDashboard();
+}
+
+function renderManager() {
+  const c = state.coach;
+  let html = `
+    <div class="panel">
+      <div class="panel-title">Nykyinen päävalmentaja</div>
+      <div class="row-between">
+        <div>
+          <div style="font-size:16px;font-weight:800;">${c.name}</div>
+          <div class="small">Pelityyli: ${c.style} • Palkka ${fmtMoney(c.salary)}/vk</div>
+        </div>
+        <div class="ovr-badge">${c.rating}</div>
+      </div>
+    </div>
+    <div class="panel-title" style="margin-top:14px;">Vapaat päävalmentajat</div>
+  `;
+  state.coachMarket.forEach(m => {
+    const signFee = m.salary * 10;
+    html += `
+      <div class="list-item">
+        <div>
+          <div style="font-weight:700;">${m.name}</div>
+          <div class="small">${m.style} • Palkka ${fmtMoney(m.salary)}/vk</div>
+          <div class="small" style="color:var(--amber);">Allekirjoitusmaksu: ${fmtMoney(signFee)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="ovr-badge">${m.rating}</div>
+          <button class="btn" onclick="hireCoach('${m.id}')" ${state.cash < signFee ? 'disabled' : ''}>Palkkaa</button>
+        </div>
+      </div>
+    `;
+  });
+  openModal('Päävalmentaja', html);
+}
+
+function hireCoach(id) {
+  const idx = state.coachMarket.findIndex(c => c.id === id);
+  if (idx === -1) return;
+  const c = state.coachMarket[idx];
+  const signFee = c.salary * 10;
+  if (state.cash < signFee) return showToast('Kassa ei riitä!');
+  state.cash -= signFee;
+  state.coach = c;
+  state.coachMarket.splice(idx, 1);
+  state.coachMarket.push(createCoach(68 + state.tier * 6, 78 + state.tier * 7));
+  saveGame();
+  showToast(`${c.name} on uusi päävalmentaja!`);
+  renderManager();
+  renderDashboard();
+}
+
+function renderYouthTeam() {
+  const upgradeCost = state.youthLevel * 300000;
+  let html = `
+    <div class="panel row-between">
+      <div>
+        <div style="font-weight:800;">Akatemian taso: ${state.youthLevel} / 5</div>
+        <div class="small">Korkeampi taso tuottaa parempia nuoria lupauksia.</div>
+      </div>
+      <button class="btn" onclick="upgradeFacility('youthLevel', ${upgradeCost})" ${(state.youthLevel >= 5 || state.cash < upgradeCost) ? 'disabled' : ''}>
+        ${state.youthLevel >= 5 ? 'MAX' : fmtMoney(upgradeCost)}
+      </button>
+    </div>
+    <div class="panel-title">Omat kasvatit</div>
+  `;
+  if (!state.youth.length) {
+    html += `<div class="panel muted">Ei uusia junioreita tällä hetkellä. Uusia lupauksia nousee kauden vaihtuessa.</div>`;
+  }
+  state.youth.forEach(p => {
+    html += `
+      <div class="list-item">
+        <div>
+          <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
+          <div class="small">Ikä ${p.age} • Pot ${p.pot} • Palkka ${fmtMoney(p.salary)}/vk</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="ovr-badge">${p.ovr}</div>
+          <button class="btn" onclick="promoteYouth('${p.id}')" ${state.roster.length >= 14 ? 'disabled' : ''}>Nosta</button>
+        </div>
+      </div>
+    `;
+  });
+  openModal('Junioriakatemia', html);
+}
+
+function promoteYouth(id) {
+  if (state.roster.length >= 14) return showToast('Edustusjoukkue on täynnä (14 pelaajaa).');
+  const idx = state.youth.findIndex(p => p.id === id);
+  if (idx === -1) return;
+  const p = state.youth.splice(idx, 1)[0];
+  state.roster.push(p);
+  saveGame();
+  showToast(`${p.name} nostettiin edustusjoukkueeseen!`);
+  renderYouthTeam();
+  renderDashboard();
+}
+
+function renderPlayerTraining() {
+  let html = `
+    <div class="panel">
+      <div class="panel-title">Viikkoharjoitus</div>
+      <div class="muted">Harjoituskeskuksen taso ${state.trainingLevel} antaa paremman todennäköisyyden kehitykselle. Voit järjestää yhden erikoisharjoituksen viikossa.</div>
+      <div style="margin-top:10px;">
+        <button class="btn btn-full" onclick="runTeamTraining()" ${state.trainedThisWeek ? 'disabled' : ''}>
+          ${state.trainedThisWeek ? 'Harjoiteltu tällä viikolla ✓' : 'Järjestä tehotreenit (€ 15k)'}
+        </button>
+      </div>
+    </div>
+  `;
+  const young = [...state.roster].filter(p => p.ovr < p.pot).sort((a, b) => (b.pot - b.ovr) - (a.pot - a.ovr));
+  html += `<div class="panel-title">Kehityspotentiaalia omaavat</div>`;
+  young.forEach(p => {
+    html += `
+      <div class="list-item">
+        <div>
+          <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
+          <div class="small">Ikä ${p.age} • Nykyinen ${p.ovr} → Potentiaali ${p.pot}</div>
+        </div>
+        <div class="ovr-badge">${p.ovr}</div>
+      </div>
+    `;
+  });
+  openModal('Pelaajaharjoittelu', html);
+}
+
+function runTeamTraining() {
+  if (state.trainedThisWeek) return;
+  if (state.cash < 15000) return showToast('Kassa ei riitä (€ 15k).');
+  state.cash -= 15000;
+  state.trainedThisWeek = true;
+  let improved = [];
+  state.roster.forEach(p => {
+    const chance = 0.16 + state.trainingLevel * 0.06 + (p.age <= 23 ? 0.12 : 0);
+    if (p.ovr < p.pot && Math.random() < chance) {
+      p.ovr += 1;
+      improved.push(p.name);
+    }
+  });
+  saveGame();
+  showToast(improved.length ? `Kehittyivät (+1 OVR): ${improved.join(', ')}` : 'Hyvät treenit! Ei vielä OVR-nousuja.');
+  renderPlayerTraining();
+  renderDashboard();
+}
+
+function renderInbox() {
+  state.inbox.forEach(m => m.read = true);
+  saveGame();
+  let html = '';
+  [...state.inbox].reverse().forEach(m => {
+    html += `
+      <div class="panel">
+        <div class="row-between" style="margin-bottom:4px;">
+          <strong style="font-size:13px;">${m.title}</strong>
+          <span class="small">Vk ${m.week}</span>
+        </div>
+        <div class="muted">${m.body}</div>
+      </div>
+    `;
+  });
+  openModal('Saapuneet', html);
+  renderDashboard();
+}
+
+function renderSponsors() {
+  let html = '';
+  if (state.sponsor) {
+    html += `
+      <div class="panel">
+        <div class="panel-title">Aktiivinen pääsponsori</div>
+        <div style="font-size:17px;font-weight:800;">${state.sponsor.name}</div>
+        <div class="muted" style="margin-top:4px;">Viikkotulo: ${fmtMoney(state.sponsor.weekly)} • Voittobonus: ${fmtMoney(state.sponsor.winBonus)}</div>
+      </div>
+    `;
+  } else {
+    html += `<div class="panel-title">Valitse kauden pääsponsori</div>`;
+    state.sponsorOffers.forEach((sp, i) => {
+      html += `
+        <div class="list-item">
+          <div>
+            <div style="font-weight:800;">${sp.name}</div>
+            <div class="small">${sp.desc}</div>
+            <div class="small" style="color:var(--green);">${fmtMoney(sp.weekly)}/vk + ${fmtMoney(sp.winBonus)}/voitto</div>
+          </div>
+          <button class="btn" onclick="signSponsor(${i})">Allekirjoita</button>
+        </div>
+      `;
+    });
+  }
+  openModal('Sponsorit', html);
+}
+
+function signSponsor(idx) {
+  state.sponsor = state.sponsorOffers[idx];
+  saveGame();
+  showToast(`Sponsorisopimus tehty: ${state.sponsor.name}!`);
+  renderSponsors();
+}
+
+function upgradeFacility(key, cost) {
+  if (state[key] >= 5) return;
+  if (state.cash < cost) return showToast('Kassa ei riitä!');
+  state.cash -= cost;
+  state[key] += 1;
+  saveGame();
+  showToast('Päivitys valmis!');
+  openView(currentView);
+  renderDashboard();
+}
+
+function renderTrainingCenter() {
+  const cost = state.trainingLevel * 350000;
+  const html = `
+    <div class="panel">
+      <div class="panel-title">Harjoituskeskus – Taso ${state.trainingLevel} / 5</div>
+      <div class="muted" style="margin-bottom:12px;">
+        Parantaa pelaajien kehitysnopeutta viikkoharjoituksissa ja kauden vaihtuessa.
+      </div>
+      <button class="btn btn-full" onclick="upgradeFacility('trainingLevel', ${cost})" ${(state.trainingLevel >= 5 || state.cash < cost) ? 'disabled' : ''}>
+        ${state.trainingLevel >= 5 ? 'Maksimitaso saavutettu' : `Päivitä tasolle ${state.trainingLevel + 1} (${fmtMoney(cost)})`}
+      </button>
+    </div>
+  `;
+  openModal('Harjoituskeskus', html);
+}
+
+function renderStore() {
+  const cost = state.storeLevel * 250000;
+  const estIncome = Math.round(state.fans * (2.2 + state.storeLevel * 1.4));
+  const html = `
+    <div class="panel">
+      <div class="panel-title">Seurakauppa & Fanituotteet – Taso ${state.storeLevel} / 5</div>
+      <div class="muted" style="margin-bottom:8px;">Fanipohja: <strong>${state.fans.toLocaleString('fi-FI')}</strong> fania</div>
+      <div class="muted" style="margin-bottom:12px;">Arvioitu viikkomyynti: <strong style="color:var(--green);">${fmtMoney(estIncome)} / vk</strong></div>
+      <button class="btn btn-full" onclick="upgradeFacility('storeLevel', ${cost})" ${(state.storeLevel >= 5 || state.cash < cost) ? 'disabled' : ''}>
+        ${state.storeLevel >= 5 ? 'Maksimitaso saavutettu' : `Laajenna fanikauppaa (${fmtMoney(cost)})`}
+      </button>
+    </div>
+  `;
+  openModal('Seurakauppa', html);
+}
+
+function renderArena() {
+  const cost = state.arenaLevel * 550000;
+  const cap = getArenaCapacity();
+  const html = `
+    <div class="panel">
+      <div class="panel-title">Kotiareena – Taso ${state.arenaLevel} / 5</div>
+      <div class="row-between" style="margin-bottom:10px;">
+        <span class="muted">Kapasiteetti</span>
+        <strong>${cap.toLocaleString('fi-FI')} katsojaa</strong>
+      </div>
+      <div class="row-between" style="margin-bottom:12px;">
+        <span class="muted">Lipun hinta</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="btn btn-secondary" onclick="changeTicket(-2)">-</button>
+          <strong>€ ${state.ticketPrice}</strong>
+          <button class="btn btn-secondary" onclick="changeTicket(2)">+</button>
+        </div>
+      </div>
+      <button class="btn btn-full" onclick="upgradeFacility('arenaLevel', ${cost})" ${(state.arenaLevel >= 5 || state.cash < cost) ? 'disabled' : ''}>
+        ${state.arenaLevel >= 5 ? 'Maksimikapasiteetti' : `Laajenna areenaa +1 500 paikkaa (${fmtMoney(cost)})`}
+      </button>
+    </div>
+  `;
+  openModal('Areena', html);
+}
+
+function changeTicket(delta) {
+  state.ticketPrice = Math.max(8, Math.min(65, state.ticketPrice + delta));
+  saveGame();
+  renderArena();
+}
+
+function renderScouting() {
+  const cost = state.scoutingLevel * 280000;
+  const html = `
+    <div class="panel">
+      <div class="panel-title">Kykyjenetsintä – Taso ${state.scoutingLevel} / 5</div>
+      <div class="muted" style="margin-bottom:12px;">
+        Korkeampi taso tuo siirtomarkkinoille parempia ja laadukkaampia vahvistuksia Euroopasta ja USA:sta.
+      </div>
+      <button class="btn btn-full" style="margin-bottom:8px;" onclick="upgradeFacility('scoutingLevel', ${cost})" ${(state.scoutingLevel >= 5 || state.cash < cost) ? 'disabled' : ''}>
+        ${state.scoutingLevel >= 5 ? 'Maksimitaso saavutettu' : `Päivitä tasolle ${state.scoutingLevel + 1} (${fmtMoney(cost)})`}
+      </button>
+      <button class="btn btn-secondary btn-full" onclick="refreshScouts()" ${state.cash < 30000 ? 'disabled' : ''}>
+        Etsi uusia pelaajia nyt (€ 30k)
+      </button>
+    </div>
+  `;
+  openModal('Kykyjenetsintä', html);
+}
+
+function refreshScouts() {
+  if (state.cash < 30000) return;
+  state.cash -= 30000;
+  state.transferList = generateTransferList(state.tier, state.scoutingLevel);
+  saveGame();
+  showToast('Uusi pelaajalista päivitetty siirtomarkkinoille!');
+  renderDashboard();
+}
+
+function renderFinances() {
+  const f = state.lastWeekFinance;
+  const totalWages = state.roster.reduce((s, p) => s + p.salary, 0) + state.coach.salary;
+  const html = `
+    <div class="panel">
+      <div class="panel-title">Kassatilanne</div>
+      <div style="font-size:26px;font-weight:900;color:${state.cash < 0 ? 'var(--red)' : 'var(--green)'};">${fmtMoney(state.cash)}</div>
+      <div class="small" style="margin-top:4px;">Viikoittaiset palkkakulut: ${fmtMoney(totalWages)} / vk</div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Edellisen viikon tuloslaskelma</div>
+      <div class="row-between" style="padding:4px 0;"><span class="muted">Lippululot</span><span style="color:var(--green)">+${fmtMoney(f.tickets)}</span></div>
+      <div class="row-between" style="padding:4px 0;"><span class="muted">Seurakauppa</span><span style="color:var(--green)">+${fmtMoney(f.merch)}</span></div>
+      <div class="row-between" style="padding:4px 0;"><span class="muted">Sponsori</span><span style="color:var(--green)">+${fmtMoney(f.sponsor)}</span></div>
+      <div class="row-between" style="padding:4px 0;"><span class="muted">TV-rahat</span><span style="color:var(--green)">+${fmtMoney(f.tv)}</span></div>
+      <div class="row-between" style="padding:4px 0;"><span class="muted">Palkat</span><span style="color:var(--red)">-${fmtMoney(f.wages)}</span></div>
+      <div class="row-between" style="padding:4px 0;"><span class="muted">Ylläpito</span><span style="color:var(--red)">-${fmtMoney(f.upkeep)}</span></div>
+      <hr style="border:0;border-top:1px solid #2b2f34;margin:8px 0;">
+      <div class="row-between"><strong>Netto</strong><strong style="color:${f.net >= 0 ? 'var(--green)' : 'var(--red)'};">${f.net >= 0 ? '+' : ''}${fmtMoney(f.net)}</strong></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Rahoitus</div>
+      <button class="btn btn-amber btn-full" onclick="takeInvestment()">Hae sijoittajapaketti (+€ 500k)</button>
+    </div>
+  `;
+  openModal('Talous', html);
+}
+
+function takeInvestment() {
+  state.cash += 500000;
+  saveGame();
+  showToast('Sijoittajat pumppasivat € 500k kassaan!');
+  renderFinances();
+  renderDashboard();
+}
+
+function renderClubStats() {
+  const h = state.history;
+  const total = h.wins + h.losses;
+  const pct = total ? Math.round((h.wins / total) * 100) : 0;
+  const topScorer = [...state.roster].sort((a, b) => b.pts - a.pts)[0];
+  let html = `
+    <div class="panel">
+      <div class="panel-title">Seuran historia</div>
+      <div class="row-between" style="padding:5px 0;"><span class="muted">Pelatut kaudet</span><strong>${h.seasonsPlayed}</strong></div>
+      <div class="row-between" style="padding:5px 0;"><span class="muted">Voitot – Tappiot</span><strong>${h.wins} – ${h.losses} (${pct}%)</strong></div>
+      <div class="row-between" style="padding:5px 0;"><span class="muted">Fanipohja</span><strong>${state.fans.toLocaleString('fi-FI')}</strong></div>
+      <div class="row-between" style="padding:5px 0;"><span class="muted">Kauden pistekuningas</span><strong>${topScorer ? `${topScorer.name} (${topScorer.pts} p)` : '–'}</strong></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Pokaalikaappi</div>
+      ${h.titles.length ? h.titles.map(t => `<div style="padding:4px 0;">🏆 ${t}</div>`).join('') : '<div class="muted">Ei vielä mestaruuksia.</div>'}
+    </div>
+  `;
+  openModal('Seuratilastot', html);
+}
+
+function renderSchedule() {
+  let html = '';
+  state.league.schedule.forEach((round, i) => {
+    const m = round.find(x => x.home === 'PLAYER' || x.away === 'PLAYER');
+    if (!m) return;
+    const homeTeam = state.league.teams.find(t => t.id === m.home);
+    const awayTeam = state.league.teams.find(t => t.id === m.away);
+    const played = m.homeScore !== null;
+    const myWin = played && ((m.home === 'PLAYER' && m.homeScore > m.awayScore) || (m.away === 'PLAYER' && m.awayScore > m.homeScore));
+    html += `
+      <div class="list-item" style="${i + 1 === state.week && state.phase === 'REGULAR' ? 'border:1px solid var(--green);' : ''}">
+        <div class="small" style="min-width:42px;">Vk ${i + 1}</div>
+        <div style="flex:1;font-size:12px;">
+          <span style="${m.home === 'PLAYER' ? 'font-weight:800;color:#fff;' : ''}">${homeTeam.name}</span>
+          <span class="muted"> vs </span>
+          <span style="${m.away === 'PLAYER' ? 'font-weight:800;color:#fff;' : ''}">${awayTeam.name}</span>
+        </div>
+        <div style="font-weight:800;font-size:12px;color:${!played ? 'var(--muted)' : myWin ? 'var(--green)' : 'var(--red)'};">
+          ${played ? `${m.homeScore}–${m.awayScore}` : '–'}
+        </div>
+      </div>
+    `;
+  });
+  openModal('Otteluohjelma', html);
+}
+
+function renderStandings() {
+  const st = getSortedStandings();
+  let html = `
+    <div class="panel" style="padding:8px;">
+      <div class="panel-title" style="padding:4px;">${TIERS[state.tier].name}</div>
+      <table class="standings">
+        <thead>
+          <tr><th>#</th><th class="team-col">Joukkue</th><th>O</th><th>V</th><th>H</th><th>+/-</th></tr>
+        </thead>
+        <tbody>
+  `;
+  st.forEach((t, idx) => {
+    const cls = [
+      t.id === 'PLAYER' ? 'my-team' : '',
+      idx < 4 ? 'promo' : (idx >= 10 && state.tier > 0 ? 'releg' : '')
+    ].join(' ');
+    const diff = t.pf - t.pa;
+    html += `
+      <tr class="${cls}">
+        <td>${idx + 1}</td>
+        <td class="team-col">${t.name}</td>
+        <td>${t.w + t.l}</td>
+        <td>${t.w}</td>
+        <td>${t.l}</td>
+        <td>${diff > 0 ? '+' + diff : diff}</td>
+      </tr>
+    `;
+  });
+  html += `
+        </tbody>
+      </table>
+      <div class="small" style="margin-top:8px;">
+        <span style="color:var(--green);">● Top 4: Final Four -pudotuspelit</span>
+        ${state.tier > 0 ? ' • <span style="color:var(--red);">● 11–12: Putoaminen</span>' : ''}
+      </div>
+    </div>
+  `;
+  openModal('Sarjataulukko', html);
+}
+
+function renderDailyBonus() {
+  const canClaim = state.bonusClaimedWeek < state.week;
+  const reward = 45000 + state.tier * 40000;
+  const html = `
+    <div class="panel" style="text-align:center;padding:20px 14px;">
+      <div style="font-size:38px;margin-bottom:8px;">💰</div>
+      <div style="font-size:17px;font-weight:800;margin-bottom:6px;">Viikon puheenjohtajabonus</div>
+      <div class="muted" style="margin-bottom:16px;">Kerää ylimääräinen kassabonus jokaisella peliviikolla.</div>
+      <button class="btn btn-full" onclick="claimBonus(${reward})" ${!canClaim ? 'disabled' : ''}>
+        ${canClaim ? `Lunasta ${fmtMoney(reward)}` : 'Lunastettu tällä viikolla ✓'}
+      </button>
+    </div>
+  `;
+  openModal('Päivän bonus', html);
+}
+
+function claimBonus(amount) {
+  if (state.bonusClaimedWeek >= state.week) return;
+  state.cash += amount;
+  state.bonusClaimedWeek = state.week;
+  saveGame();
+  showToast(`Lunastit ${fmtMoney(amount)}!`);
+  renderDailyBonus();
+  renderDashboard();
+}
+
+function renderSettings() {
+  const html = `
+    <div class="panel">
+      <div class="panel-title">Seuran nimi</div>
+      <input class="input-field" id="clubNameInput" value="${state.clubName}" maxlength="22" />
+      <button class="btn btn-full" onclick="updateClubName()">Tallenna nimi</button>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Tallennus</div>
+      <div class="muted" style="margin-bottom:10px;">Peli tallentuu automaattisesti selaimesi muistiin.</div>
+      <button class="btn btn-danger btn-full" onclick="resetGame()">Aloita uusi ura alusta</button>
+    </div>
+  `;
+  openModal('Asetukset', html);
+}
+
+function updateClubName() {
+  const val = document.getElementById('clubNameInput').value.trim().toUpperCase();
+  if (!val) return;
+  state.clubName = val;
+  const myTeam = state.league.teams.find(t => t.id === 'PLAYER');
+  if (myTeam) myTeam.name = val;
+  saveGame();
+  showToast('Seuran nimi päivitetty!');
+  closeModal();
+}
+
+function resetGame() {
+  if (!confirm('Haluatko varmasti aloittaa uuden uran alusta?')) return;
+  state = createNewGame();
+  saveGame();
+  showToast('Uusi ura aloitettu!');
+  closeModal();
+}
+
+/* ================= MATCH & SEASON ENGINE ================= */
+
+function handleContinue() {
+  if (state.phase === 'OFFSEASON') {
+    startNewSeason();
+    return;
+  }
+
+  if (state.phase === 'REGULAR') {
+    const round = state.league.schedule[state.week - 1];
+    const myMatch = round.find(m => m.home === 'PLAYER' || m.away === 'PLAYER');
+    const homeTeam = state.league.teams.find(t => t.id === myMatch.home);
+    const awayTeam = state.league.teams.find(t => t.id === myMatch.away);
+    startLiveMatch(homeTeam, awayTeam, myMatch, 'REGULAR');
+  } else if (state.phase === 'FINAL4_SEMI') {
+    const sf = state.finalFour.mySemi;
+    startLiveMatch(sf.home, sf.away, sf, 'FINAL4_SEMI');
+  } else if (state.phase === 'FINAL4_FINAL') {
+    const fin = state.finalFour.finalMatch;
+    startLiveMatch(fin.home, fin.away, fin, 'FINAL4_FINAL');
+  }
+}
+
+function startLiveMatch(homeTeam, awayTeam, matchRef, mode) {
+  const myOvr = getTeamOvr();
+  const hRat = homeTeam.id === 'PLAYER' ? myOvr : homeTeam.rating;
+  const aRat = awayTeam.id === 'PLAYER' ? myOvr : awayTeam.rating;
+
+  activeMatch = {
+    homeTeam,
+    awayTeam,
+    matchRef,
+    mode,
+    hRat: hRat + 2, // home court advantage
+    aRat,
+    quarter: 0,
+    homeScore: 0,
+    awayScore: 0,
+    logs: [`Ottelu alkaa! ${homeTeam.name} isännöi joukkuetta ${awayTeam.name}.`],
+    finished: false
+  };
+  renderMatchModal();
+}
+
+function simQuarter(m) {
+  m.quarter++;
+  const diff = (m.hRat - m.aRat) * 0.35;
+  const hPts = Math.max(12, Math.round(19 + diff + rand(-5, 6)));
+  const aPts = Math.max(12, Math.round(19 - diff + rand(-5, 6)));
+  m.homeScore += hPts;
+  m.awayScore += aPts;
+
+  const star = pick(state.roster);
+  const starPts = rand(3, 9);
+  if (star) star.pts += starPts;
+
+  m.logs.push(`Q${m.quarter}: ${m.homeTeam.name} ${hPts} – ${aPts} ${m.awayTeam.name} (Tilanne ${m.homeScore}–${m.awayScore}). ${star ? star.name + ' säkitti ' + starPts + ' pistettä!' : ''}`);
+
+  if (m.quarter === 4 && m.homeScore === m.awayScore) {
+    const otH = rand(7, 13) + (m.hRat >= m.aRat ? 1 : 0);
+    let otA = rand(7, 13);
+    if (otH === otA) otA += 1;
+    m.homeScore += otH;
+    m.awayScore += otA;
+    m.logs.push(`JATKOAIKA! Lopputulos ${m.homeScore}–${m.awayScore}!`);
+  }
+
+  if (m.quarter >= 4) {
+    m.finished = true;
+    state.roster.forEach(p => p.games += 1);
+    finishMatch(m);
+  }
+}
+
+function playNextQuarter() {
+  if (!activeMatch || activeMatch.finished) return;
+  simQuarter(activeMatch);
+  renderMatchModal();
+}
+
+function simWholeMatch() {
+  if (!activeMatch || activeMatch.finished) return;
+  while (!activeMatch.finished) simQuarter(activeMatch);
+  renderMatchModal();
+}
+
+function finishMatch(m) {
+  const playerIsHome = m.homeTeam.id === 'PLAYER';
+  const playerWon = (playerIsHome && m.homeScore > m.awayScore) || (!playerIsHome && m.awayScore > m.homeScore);
+
+  state.form.push(playerWon ? 'W' : 'L');
+  if (playerWon) {
+    state.history.wins++;
+    state.fans = Math.min(25000, state.fans + rand(60, 180));
+  } else {
+    state.history.losses++;
+    state.fans = Math.max(800, state.fans - rand(20, 70));
+  }
+
+  // Weekly finances
+  const cap = getArenaCapacity();
+  const priceFactor = Math.max(0.35, 1.25 - (state.ticketPrice - 15) * 0.02);
+  const attendance = playerIsHome ? Math.min(cap, Math.round(state.fans * priceFactor)) : 0;
+  const tickets = attendance * state.ticketPrice;
+  const merch = Math.round(state.fans * (2.2 + state.storeLevel * 1.4));
+  const sponsor = state.sponsor ? state.sponsor.weekly + (playerWon ? state.sponsor.winBonus : 0) : 0;
+  const tv = TIERS[state.tier].tvBonus;
+  const wages = state.roster.reduce((s, p) => s + p.salary, 0) + state.coach.salary;
+  const upkeep = (state.arenaLevel + state.trainingLevel + state.youthLevel + state.scoutingLevel) * 14000;
+  const net = tickets + merch + sponsor + tv - wages - upkeep;
+
+  state.cash += net;
+  state.lastWeekFinance = { tickets, merch, sponsor, tv, wages, upkeep, net };
+  state.trainedThisWeek = false;
+
+  if (m.mode === 'REGULAR') {
+    m.matchRef.homeScore = m.homeScore;
+    m.matchRef.awayScore = m.awayScore;
+    recordTeamStats(m.homeTeam, m.awayTeam, m.homeScore, m.awayScore);
+
+    // Sim other matches of the week
+    const round = state.league.schedule[state.week - 1];
+    round.forEach(rm => {
+      if (rm === m.matchRef) return;
+      const ht = state.league.teams.find(t => t.id === rm.home);
+      const at = state.league.teams.find(t => t.id === rm.away);
+      const diff = (ht.rating + 2 - at.rating) * 1.2;
+      let hs = Math.round(78 + diff + rand(-11, 11));
+      let as = Math.round(78 - diff + rand(-11, 11));
+      if (hs === as) hs += 2;
+      rm.homeScore = hs;
+      rm.awayScore = as;
+      recordTeamStats(ht, at, hs, as);
+    });
+
+    if (state.week < 22) {
+      state.week++;
+      if (state.week === 11) {
+        state.transferList = generateTransferList(state.tier, state.scoutingLevel);
+        state.inbox.push({
+          id: 'win_' + state.season,
+          week: state.week,
+          title: 'Talven siirtoikkuna avautui!',
+          body: 'Siirtomarkkinat ovat avoinna viikoilla 11–14. Hyödynnä tilaisuus pudotuspelejä varten.',
+          read: false
+        });
+      }
+    } else {
+      resolveRegularSeasonEnd();
+    }
+  } else if (m.mode === 'FINAL4_SEMI') {
+    if (playerWon) {
+      const o = state.finalFour.otherSemi;
+      const otherWinner = (o.home.rating + rand(-5, 5) >= o.away.rating + rand(-5, 5)) ? o.home : o.away;
+      state.finalFour.finalMatch = { home: state.league.teams.find(t => t.id === 'PLAYER'), away: otherWinner };
+      state.phase = 'FINAL4_FINAL';
+      m.logs.push(`🔥 VOITTO! Etene Final Four -finaaliin joukkuetta ${otherWinner.name} vastaan!`);
+    } else {
+      m.logs.push(`Kausi päättyi välierätappioon. Ensi kaudella uudestaan!`);
+      finishSeason(false);
+    }
+  } else if (m.mode === 'FINAL4_FINAL') {
+    if (playerWon) {
+      const prize = TIERS[state.tier].prizeChamp;
+      state.cash += prize;
+      const titleName = `${TIERS[state.tier].short} Mestari ${state.season}/${state.season + 1}`;
+      state.history.titles.push(titleName);
+      m.logs.push(`🏆 MESTARUUS! Voitit ${TIERS[state.tier].name} -mestaruuden ja ${fmtMoney(prize)} palkintorahaa!`);
+      finishSeason(true);
+    } else {
+      m.logs.push(`Hopeaa! Finaalitappio kirvelee, mutta upea kausi takana.`);
+      finishSeason(false);
+    }
+  }
+
+  saveGame();
+}
+
+function recordTeamStats(ht, at, hs, as) {
+  ht.pf += hs; ht.pa += as;
+  at.pf += as; at.pa += hs;
+  if (hs > as) { ht.w++; at.l++; }
+  else { at.w++; ht.l++; }
+}
+
+function resolveRegularSeasonEnd() {
+  const st = getSortedStandings();
+  const rank = st.findIndex(t => t.id === 'PLAYER') + 1;
+  if (rank <= 4) {
+    const semi1 = { home: st[0], away: st[3] };
+    const semi2 = { home: st[1], away: st[2] };
+    const mySemi = (semi1.home.id === 'PLAYER' || semi1.away.id === 'PLAYER') ? semi1 : semi2;
+    const otherSemi = mySemi === semi1 ? semi2 : semi1;
+    state.finalFour = { mySemi, otherSemi, finalMatch: null };
+    state.phase = 'FINAL4_SEMI';
+    state.inbox.push({
+      id: 'f4_' + state.season,
+      week: 22,
+      title: 'Final Four kutsuu!',
+      body: `Sijoituit runkosarjassa sijalle ${rank} ja etenet Final Four -lopputurnaukseen!`,
+      read: false
+    });
+  } else {
+    finishSeason(false);
+  }
+}
+
+function finishSeason(wonTitle) {
+  const rank = getPlayerRank();
+  state.history.seasonsPlayed++;
+  let msg = `Kausi ${state.season}/${state.season + 1} päättyi. Runkosarjan sijoitus: ${rank}.`;
+
+  if (wonTitle && state.tier < 2) {
+    state.tier++;
+    msg += ` NOUSU! Seura nousee sarjaan ${TIERS[state.tier].name}!`;
+  } else if (rank >= 11 && state.tier > 0) {
+    state.tier--;
+    msg += ` PUTOAMINEN! Seura putoaa sarjaan ${TIERS[state.tier].name}.`;
+  }
+
+  state.inbox.push({
+    id: 'end_' + state.season,
+    week: 22,
+    title: 'Kauden yhteenveto',
+    body: msg,
+    read: false
+  });
+  state.phase = 'OFFSEASON';
+}
+
+function startNewSeason() {
+  state.season++;
+  state.week = 1;
+  state.phase = 'REGULAR';
+  state.bonusClaimedWeek = 0;
+  state.sponsor = null;
+  state.sponsorOffers = generateSponsors(state.tier);
+  state.form = [];
+
+  // Age & develop roster
+  state.roster.forEach(p => {
+    p.age++;
+    p.pts = 0;
+    p.games = 0;
+    if (p.age <= 24 && p.ovr < p.pot) p.ovr += rand(1, 2);
+    else if (p.age >= 32) p.ovr = Math.max(55, p.ovr - rand(1, 2));
+  });
+
+  // New youth intake
+  state.youth = [];
+  for (let i = 0; i < 3; i++) {
+    state.youth.push(createPlayer(53 + state.youthLevel * 2, 59 + state.youthLevel * 3, 17, 19));
+  }
+
+  state.transferList = generateTransferList(state.tier, state.scoutingLevel);
+  state.coachMarket = [
+    createCoach(65 + state.tier * 6, 73 + state.tier * 6),
+    createCoach(72 + state.tier * 6, 80 + state.tier * 6),
+    createCoach(78 + state.tier * 6, 86 + state.tier * 6)
+  ];
+  state.league = buildLeague(state.tier, state.clubName);
+  state.inbox.push({
+    id: 'new_' + state.season,
+    week: 1,
+    title: `Kausi ${state.season}/${state.season + 1} käynnistyy!`,
+    body: `Tervetuloa uuteen kauteen (${TIERS[state.tier].name}). Muista valita uusi sponsori!`,
+    read: false
+  });
+
+  saveGame();
+  showToast(`Kausi ${state.season}/${state.season + 1} alkoi!`);
+  renderDashboard();
+}
+
+function renderMatchModal() {
+  const m = activeMatch;
+  const html = `
+    <div class="scoreboard">
+      <div class="small" style="text-transform:uppercase;letter-spacing:1px;">
+        ${m.finished ? 'Lopputulos' : (m.quarter === 0 ? 'Ottelu valmis alkamaan' : `Neljännes ${m.quarter} / 4`)}
+      </div>
+      <div class="score-teams">
+        <div style="font-weight:800;font-size:14px;">${m.homeTeam.name}</div>
+        <div class="score-num">${m.homeScore} – ${m.awayScore}</div>
+        <div style="font-weight:800;font-size:14px;">${m.awayTeam.name}</div>
+      </div>
+    </div>
+    <div class="match-log">
+      ${m.logs.map(l => `<div class="log-line">${l}</div>`).join('')}
+    </div>
+    ${!m.finished ? `
+      <div style="display:flex;gap:8px;">
+        <button class="btn" style="flex:1;padding:12px;" onclick="playNextQuarter()">Pelaa Q${m.quarter + 1}</button>
+        <button class="btn btn-secondary" style="flex:1;padding:12px;" onclick="simWholeMatch()">Simuloi loppuun</button>
+      </div>
+    ` : `
+      <button class="btn btn-full" onclick="closeModal()">Palaa toimistoon</button>
+    `}
+  `;
+  openModal('Ottelupäivä', html);
+}
+
+// Init
+loadGame();
+renderDashboard();
+</script>
+</body>
+</html>
