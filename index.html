@@ -452,6 +452,9 @@
     gap: 8px;
   }
 
+  .clickable { cursor: pointer; }
+  .clickable:active { background: #2d3136; }
+
   .pos-badge {
     display: inline-block;
     background: #12291a;
@@ -497,6 +500,99 @@
   .muted { color: var(--muted); font-size: 12px; }
   .small { font-size: 11px; color: var(--muted); }
 
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .tab-btn {
+    flex: 1;
+    background: var(--surface-2);
+    color: var(--muted);
+    border: none;
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--green);
+    color: #fff;
+  }
+
+  /* Stat Grid */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .stat-box {
+    background: #141618;
+    border-radius: 8px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 16px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .stat-lbl {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+    text-transform: uppercase;
+  }
+
+  /* Tables */
+  table.standings, table.stats-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+
+  table.standings th, table.standings td,
+  table.stats-table th, table.stats-table td {
+    padding: 7px 4px;
+    text-align: center;
+    border-bottom: 1px solid #23262a;
+  }
+
+  table.standings th, table.stats-table th {
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 10.5px;
+  }
+
+  table.stats-table th.sortable {
+    cursor: pointer;
+    user-select: none;
+  }
+  table.stats-table th.sorted {
+    color: var(--green);
+  }
+
+  table.standings td.team-col, table.standings th.team-col,
+  table.stats-table td.name-col, table.stats-table th.name-col {
+    text-align: left;
+  }
+
+  table.standings tr.my-team { background: rgba(20, 201, 71, 0.16); font-weight: 800; }
+  table.standings tr.promo td:first-child { color: var(--green); font-weight: 800; }
+  table.standings tr.releg td:first-child { color: var(--red); font-weight: 800; }
+
+  .mvp-banner {
+    background: linear-gradient(90deg, rgba(245,158,11,0.18), rgba(20,201,71,0.12));
+    border: 1px solid rgba(245,158,11,0.35);
+    border-radius: 8px;
+    padding: 9px 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+
   /* Negotiation UI */
   .patience-bar {
     display: flex;
@@ -529,29 +625,6 @@
     margin-bottom: 10px;
   }
 
-  table.standings {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
-  }
-
-  table.standings th, table.standings td {
-    padding: 7px 4px;
-    text-align: center;
-    border-bottom: 1px solid #23262a;
-  }
-
-  table.standings th {
-    color: var(--muted);
-    font-weight: 700;
-    font-size: 11px;
-  }
-
-  table.standings td.team-col, table.standings th.team-col { text-align: left; }
-  table.standings tr.my-team { background: rgba(20, 201, 71, 0.16); font-weight: 800; }
-  table.standings tr.promo td:first-child { color: var(--green); font-weight: 800; }
-  table.standings tr.releg td:first-child { color: var(--red); font-weight: 800; }
-
   /* Scoreboard */
   .scoreboard {
     background: linear-gradient(145deg, #1b221d, #141618);
@@ -580,7 +653,7 @@
     background: #0d0f10;
     border-radius: 8px;
     padding: 10px;
-    max-height: 220px;
+    max-height: 200px;
     overflow-y: auto;
     font-size: 12px;
     line-height: 1.5;
@@ -633,7 +706,7 @@
     <div class="info-bar">
       <div id="infoSeason">Kausi 2026/2027</div>
       <div class="info-center" id="infoRank">6. sija – FIBA Europe Cup</div>
-      <div id="infoWeek">Viikko 1 / 22</div>
+      <div id="infoWeek">Vk 1 / 22</div>
     </div>
   </div>
 
@@ -798,7 +871,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const SAVE_KEY = 'bc_haaga_chairman_v2';
+const SAVE_KEY = 'bc_haaga_chairman_v3';
 
 const TIERS = [
   {
@@ -863,6 +936,9 @@ let state = null;
 let activeMatch = null;
 let activeNegotiation = null;
 let currentView = null;
+let statsTab = 'club';      // club | players | seasons
+let playerSort = 'pts';     // pts | reb | ast | pir | tpPct
+let matchTab = 'log';       // log | box
 
 function rand(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -884,12 +960,30 @@ function fmtMoney(n) {
   return `${neg}€ ${Math.round(abs)}`;
 }
 
+function avg(val, games) {
+  return games ? (val / games).toFixed(1) : '0.0';
+}
+
+function pctStr(made, att) {
+  return att ? Math.round((made / att) * 100) + '%' : '–';
+}
+
 function showToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.style.display = 'block';
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2600);
+}
+
+function emptyStats() {
+  return { games: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, pir: 0 };
+}
+
+function ensurePlayerStats(p) {
+  if (!p.stats) p.stats = emptyStats();
+  if (!p.career) p.career = emptyStats();
+  return p;
 }
 
 function createPlayer(minOvr, maxOvr, ageMin = 19, ageMax = 32, forcedPos = null, withClub = false) {
@@ -908,8 +1002,8 @@ function createPlayer(minOvr, maxOvr, ageMin = 19, ageMax = 32, forcedPos = null
     pot,
     salary,
     value,
-    pts: 0,
-    games: 0
+    stats: emptyStats(),
+    career: emptyStats()
   };
   if (withClub) {
     p.club = pick(ALL_CLUBS);
@@ -1027,8 +1121,16 @@ function createNewGame(clubName = 'BC HAAGA') {
     history: {
       wins: 0,
       losses: 0,
+      homeW: 0,
+      homeL: 0,
+      awayW: 0,
+      awayL: 0,
+      currentStreak: 0,
+      bestStreak: 0,
+      biggestWin: null,
       titles: [],
-      seasonsPlayed: 0
+      seasonsPlayed: 0,
+      seasonLog: []
     },
     lastWeekFinance: { tickets: 0, merch: 0, sponsor: 0, tv: 0, wages: 0, upkeep: 0, net: 0 }
   };
@@ -1057,9 +1159,9 @@ function getTeamOvr() {
   if (!state.roster.length) return 50;
   const sorted = [...state.roster].sort((a, b) => b.ovr - a.ovr);
   const top8 = sorted.slice(0, Math.min(8, sorted.length));
-  const avg = top8.reduce((acc, p) => acc + p.ovr, 0) / top8.length;
+  const avgOvr = top8.reduce((acc, p) => acc + p.ovr, 0) / top8.length;
   const coachBonus = (state.coach.rating - 70) * 0.15;
-  return Math.round(avg + coachBonus);
+  return Math.round(avgOvr + coachBonus);
 }
 
 function getArenaCapacity() {
@@ -1091,6 +1193,10 @@ function loadGame() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       state = JSON.parse(raw);
+      state.roster.forEach(ensurePlayerStats);
+      state.youth.forEach(ensurePlayerStats);
+      state.transferList.forEach(ensurePlayerStats);
+      if (!state.history.seasonLog) state.history.seasonLog = [];
       return;
     }
   } catch (e) {}
@@ -1168,6 +1274,8 @@ function handleModalBack() {
   if (currentView === 'negotiation') {
     activeNegotiation = null;
     openView('transferMarket');
+  } else if (currentView === 'playerProfile') {
+    openView('firstTeam');
   } else {
     closeModal();
   }
@@ -1201,7 +1309,7 @@ function openView(view) {
   else if (view === 'settings') renderSettings();
 }
 
-/* ================= VIEWS ================= */
+/* ================= FIRST TEAM & PLAYER PROFILE ================= */
 
 function renderFirstTeam() {
   const sorted = [...state.roster].sort((a, b) => b.ovr - a.ovr);
@@ -1217,23 +1325,74 @@ function renderFirstTeam() {
         <div style="font-size:15px;font-weight:700;color:var(--amber);">${fmtMoney(totalWages)} / vk</div>
       </div>
     </div>
+    <div class="small" style="margin:0 0 8px 2px;">Napauta pelaajaa nähdäksesi tarkat kausi- ja uratilastot.</div>
   `;
   sorted.forEach(p => {
-    const ppg = p.games ? (p.pts / p.games).toFixed(1) : '0.0';
+    const st = p.stats;
     html += `
-      <div class="list-item">
+      <div class="list-item clickable" onclick="openPlayerProfile('${p.id}')">
         <div style="min-width:0;">
-          <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
-          <div class="small">Ikä ${p.age} • Pot ${p.pot} • ${ppg} pts/o • ${fmtMoney(p.salary)}/vk</div>
+          <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong> <span class="small">(${p.age}v)</span></div>
+          <div class="small" style="color:#d1d5db;margin-top:2px;">
+            ${avg(st.pts, st.games)} p • ${avg(st.reb, st.games)} lev • ${avg(st.ast, st.games)} syö • PIR ${avg(st.pir, st.games)}
+          </div>
+          <div class="small">Pot ${p.pot} • Palkka ${fmtMoney(p.salary)}/vk</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <div class="ovr-badge">${p.ovr}</div>
-          <button class="btn btn-danger" onclick="sellPlayer('${p.id}')" ${state.roster.length <= 7 ? 'disabled' : ''}>Myy</button>
+          <button class="btn btn-danger" onclick="event.stopPropagation(); sellPlayer('${p.id}')" ${state.roster.length <= 7 ? 'disabled' : ''}>Myy</button>
         </div>
       </div>
     `;
   });
   openModal('Edustusjoukkue', html);
+}
+
+function openPlayerProfile(id) {
+  const p = state.roster.find(x => x.id === id);
+  if (!p) return;
+  currentView = 'playerProfile';
+  const s = p.stats;
+  const c = p.career;
+  const html = `
+    <div class="panel row-between">
+      <div>
+        <div><span class="pos-badge">${p.pos}</span><strong style="font-size:17px;">${p.name}</strong></div>
+        <div class="small" style="margin-top:3px;">Ikä ${p.age} • Potentiaali ${p.pot} • Arvo ${fmtMoney(p.value)}</div>
+        <div class="small">Palkka: ${fmtMoney(p.salary)} / viikko</div>
+      </div>
+      <div class="ovr-badge" style="width:42px;height:38px;font-size:16px;">${p.ovr}</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Kauden keskiarvot (${s.games} ottelua)</div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-val">${avg(s.pts, s.games)}</div><div class="stat-lbl">Pisteet</div></div>
+        <div class="stat-box"><div class="stat-val">${avg(s.reb, s.games)}</div><div class="stat-lbl">Levypallot</div></div>
+        <div class="stat-box"><div class="stat-val">${avg(s.ast, s.games)}</div><div class="stat-lbl">Syötöt</div></div>
+        <div class="stat-box"><div class="stat-val">${avg(s.stl, s.games)}</div><div class="stat-lbl">Riistot</div></div>
+        <div class="stat-box"><div class="stat-val">${avg(s.blk, s.games)}</div><div class="stat-lbl">Torjunnat</div></div>
+        <div class="stat-box"><div class="stat-val" style="color:var(--green);">${avg(s.pir, s.games)}</div><div class="stat-lbl">PIR</div></div>
+      </div>
+      <div class="row-between" style="padding:4px 2px;">
+        <span class="muted">Pelitilanneheitot (FG%)</span>
+        <strong>${pctStr(s.fgm, s.fga)} (${s.fgm}/${s.fga})</strong>
+      </div>
+      <div class="row-between" style="padding:4px 2px;">
+        <span class="muted">Kolmoset (3P%)</span>
+        <strong>${pctStr(s.tpm, s.tpa)} (${s.tpm}/${s.tpa})</strong>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Uratilastot seurassa (${c.games} ottelua)</div>
+      <div class="row-between" style="padding:4px 0;"><span class="muted">Pisteet yhteensä (ka.)</span><strong>${c.pts} (${avg(c.pts, c.games)})</strong></div>
+      <div class="row-between" style="padding:4px 0;"><span class="muted">Levypallot yhteensä (ka.)</span><strong>${c.reb} (${avg(c.reb, c.games)})</strong></div>
+      <div class="row-between" style="padding:4px 0;"><span class="muted">Syötöt yhteensä (ka.)</span><strong>${c.ast} (${avg(c.ast, c.games)})</strong></div>
+      <div class="row-between" style="padding:4px 0;"><span class="muted">Uran PIR-keskiarvo</span><strong style="color:var(--green);">${avg(c.pir, c.games)}</strong></div>
+    </div>
+  `;
+  openModal('Pelaajakortti', html);
 }
 
 function sellPlayer(id) {
@@ -1308,7 +1467,7 @@ function startNegotiation(playerId) {
     patience: 3,
     maxPatience: 3,
     message: `"${p.name} on tärkeä osa joukkuettamme. Päästämme hänet lähtemään hintaan ${fmtMoney(asking)}."`,
-    status: 'ACTIVE' // ACTIVE | ACCEPTED | FAILED
+    status: 'ACTIVE'
   };
   currentView = 'negotiation';
   renderNegotiation();
@@ -1424,6 +1583,7 @@ function completeTransfer(playerId, finalPrice) {
   delete p.askingPrice;
   delete p.minPrice;
   delete p.negotiationFailed;
+  ensurePlayerStats(p);
   state.cash -= finalPrice;
   state.roster.push(p);
   saveGame();
@@ -1447,20 +1607,17 @@ function submitOffer() {
   const p = state.transferList.find(x => x.id === neg.playerId);
   const offer = neg.offer;
 
-  // 1) Offer meets or beats asking price -> instant deal
   if (offer >= neg.askingPrice) {
     completeTransfer(neg.playerId, offer);
     return;
   }
 
-  // 2) Offer is at or above hidden minimum price
   if (offer >= neg.minPrice) {
     const closeness = (offer - neg.minPrice) / Math.max(1, neg.askingPrice - neg.minPrice);
     if (closeness >= 0.55 || Math.random() < 0.45) {
       completeTransfer(neg.playerId, offer);
       return;
     } else {
-      // Counter-offer closer to player's offer
       neg.askingPrice = roundTo5k((offer + neg.askingPrice) / 2);
       neg.patience = Math.max(1, neg.patience - 1);
       neg.message = `"Olemme jo hyvin lähellä! Jos nostat tarjouksen summaan ${fmtMoney(neg.askingPrice)}, kättelemme heti."`;
@@ -1469,7 +1626,6 @@ function submitOffer() {
     }
   }
 
-  // 3) Offer is below hidden minimum price
   const insult = offer < neg.minPrice * 0.72;
   neg.patience -= insult ? 2 : 1;
 
@@ -1485,13 +1641,139 @@ function submitOffer() {
     return;
   }
 
-  // Small concession from selling club
   const nextAsk = roundTo5k(Math.max(neg.minPrice, neg.askingPrice - (neg.askingPrice - neg.minPrice) * 0.35));
   neg.askingPrice = nextAsk;
   neg.message = insult
     ? `"Oletteko tosissanne? Tuolla summalla emme edes vastaa puhelimeen. Minimimme on lähempänä summaa ${fmtMoney(neg.askingPrice)}."`
     : `"Tarjous on liian matala. Voimme tulla hieman vastaan ja pudottaa pyynnön summaan ${fmtMoney(neg.askingPrice)}."`;
   renderNegotiation();
+}
+
+/* ================= EXPANDED CLUB & PLAYER STATS ================= */
+
+function setStatsTab(tab) {
+  statsTab = tab;
+  renderClubStats();
+}
+
+function setPlayerSort(col) {
+  playerSort = col;
+  renderClubStats();
+}
+
+function renderClubStats() {
+  const tabsHtml = `
+    <div class="tabs">
+      <button class="tab-btn ${statsTab === 'club' ? 'active' : ''}" onclick="setStatsTab('club')">Seura</button>
+      <button class="tab-btn ${statsTab === 'players' ? 'active' : ''}" onclick="setStatsTab('players')">Pelaajat</button>
+      <button class="tab-btn ${statsTab === 'seasons' ? 'active' : ''}" onclick="setStatsTab('seasons')">Historia</button>
+    </div>
+  `;
+
+  let content = '';
+  if (statsTab === 'club') {
+    const h = state.history;
+    const total = h.wins + h.losses;
+    const pct = total ? Math.round((h.wins / total) * 100) : 0;
+    const myTeam = state.league.teams.find(t => t.id === 'PLAYER');
+    const seasonGames = myTeam ? (myTeam.w + myTeam.l) : 0;
+    const ppg = seasonGames ? (myTeam.pf / seasonGames).toFixed(1) : '0.0';
+    const papg = seasonGames ? (myTeam.pa / seasonGames).toFixed(1) : '0.0';
+
+    const byPts = [...state.roster].sort((a, b) => b.stats.pts - a.stats.pts)[0];
+    const byReb = [...state.roster].sort((a, b) => b.stats.reb - a.stats.reb)[0];
+    const byAst = [...state.roster].sort((a, b) => b.stats.ast - a.stats.ast)[0];
+    const byPir = [...state.roster].sort((a, b) => b.stats.pir - a.stats.pir)[0];
+
+    content = `
+      <div class="panel">
+        <div class="panel-title">Kauden keskiarvot</div>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-val" style="color:var(--green);">${ppg}</div><div class="stat-lbl">Tehdyt / o</div></div>
+          <div class="stat-box"><div class="stat-val" style="color:var(--red);">${papg}</div><div class="stat-lbl">Päästetyt / o</div></div>
+          <div class="stat-box"><div class="stat-val">${pct}%</div><div class="stat-lbl">Voitto-% (ura)</div></div>
+        </div>
+        <div class="row-between" style="padding:4px 0;"><span class="muted">Kotisaldo (ura)</span><strong>${h.homeW} – ${h.homeL}</strong></div>
+        <div class="row-between" style="padding:4px 0;"><span class="muted">Vierassaldo (ura)</span><strong>${h.awayW} – ${h.awayL}</strong></div>
+        <div class="row-between" style="padding:4px 0;"><span class="muted">Pisin voittoputki</span><strong>${h.bestStreak} ottelua</strong></div>
+        <div class="row-between" style="padding:4px 0;"><span class="muted">Suurin voitto</span><strong>${h.biggestWin ? `${h.biggestWin.score} vs ${h.biggestWin.opp}` : '–'}</strong></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Kauden tilastojohtajat</div>
+        <div class="row-between" style="padding:4px 0;"><span class="muted">🏀 Pisteet</span><strong>${byPts && byPts.stats.games ? `${byPts.name} (${avg(byPts.stats.pts, byPts.stats.games)})` : '–'}</strong></div>
+        <div class="row-between" style="padding:4px 0;"><span class="muted">💪 Levypallot</span><strong>${byReb && byReb.stats.games ? `${byReb.name} (${avg(byReb.stats.reb, byReb.stats.games)})` : '–'}</strong></div>
+        <div class="row-between" style="padding:4px 0;"><span class="muted">🎯 Syötöt</span><strong>${byAst && byAst.stats.games ? `${byAst.name} (${avg(byAst.stats.ast, byAst.stats.games)})` : '–'}</strong></div>
+        <div class="row-between" style="padding:4px 0;"><span class="muted">⭐ Tehokkuus (PIR)</span><strong style="color:var(--amber);">${byPir && byPir.stats.games ? `${byPir.name} (${avg(byPir.stats.pir, byPir.stats.games)})` : '–'}</strong></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Pokaalikaappi (${h.titles.length})</div>
+        ${h.titles.length ? h.titles.map(t => `<div style="padding:4px 0;">🏆 ${t}</div>`).join('') : '<div class="muted">Ei vielä mestaruuksia.</div>'}
+      </div>
+    `;
+  } else if (statsTab === 'players') {
+    const list = [...state.roster].sort((a, b) => {
+      const sa = a.stats, sb = b.stats;
+      const ga = Math.max(1, sa.games), gb = Math.max(1, sb.games);
+      if (playerSort === 'tpPct') {
+        const pa = sa.tpa ? sa.tpm / sa.tpa : 0;
+        const pb = sb.tpa ? sb.tpm / sb.tpa : 0;
+        return pb - pa;
+      }
+      return (sb[playerSort] / gb) - (sa[playerSort] / ga);
+    });
+
+    content = `
+      <div class="panel" style="padding:8px;">
+        <div class="small" style="margin-bottom:6px;">Napauta sarakkeen otsikkoa järjestääksesi (keskiarvot / ottelu).</div>
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th class="name-col">Pelaaja</th>
+              <th>O</th>
+              <th class="sortable ${playerSort==='pts'?'sorted':''}" onclick="setPlayerSort('pts')">PTS</th>
+              <th class="sortable ${playerSort==='reb'?'sorted':''}" onclick="setPlayerSort('reb')">LEV</th>
+              <th class="sortable ${playerSort==='ast'?'sorted':''}" onclick="setPlayerSort('ast')">SYÖ</th>
+              <th class="sortable ${playerSort==='tpPct'?'sorted':''}" onclick="setPlayerSort('tpPct')">3P%</th>
+              <th class="sortable ${playerSort==='pir'?'sorted':''}" onclick="setPlayerSort('pir')">PIR</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map(p => {
+              const s = p.stats;
+              return `
+                <tr class="clickable" onclick="openPlayerProfile('${p.id}')">
+                  <td class="name-col"><span class="pos-badge" style="font-size:9px;padding:1px 4px;">${p.pos}</span>${p.name.split(' ')[1] || p.name}</td>
+                  <td>${s.games}</td>
+                  <td><strong>${avg(s.pts, s.games)}</strong></td>
+                  <td>${avg(s.reb, s.games)}</td>
+                  <td>${avg(s.ast, s.games)}</td>
+                  <td>${pctStr(s.tpm, s.tpa)}</td>
+                  <td style="color:var(--green);font-weight:700;">${avg(s.pir, s.games)}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else {
+    const log = [...(state.history.seasonLog || [])].reverse();
+    content = log.length
+      ? log.map(s => `
+          <div class="panel">
+            <div class="row-between" style="margin-bottom:4px;">
+              <strong>Kausi ${s.season}/${s.season + 1} – ${s.tier}</strong>
+              <span style="font-weight:800;color:${s.wonTitle ? 'var(--amber)' : 'var(--green)'};">${s.wonTitle ? '🏆 Mestari' : `${s.rank}. sija`}</span>
+            </div>
+            <div class="small">Runkosarja: ${s.w}–${s.l} • Kauden MVP: ${s.mvp}</div>
+          </div>
+        `).join('')
+      : `<div class="panel muted">Ei vielä päättyneitä kausia. Ensimmäisen kauden tilastot tallentuvat tänne kauden päättyessä.</div>`;
+  }
+
+  openModal('Seuratilastot', tabsHtml + content);
 }
 
 /* ================= OTHER VIEWS ================= */
@@ -1584,7 +1866,7 @@ function promoteYouth(id) {
   if (state.roster.length >= 14) return showToast('Edustusjoukkue on täynnä (14 pelaajaa).');
   const idx = state.youth.findIndex(p => p.id === id);
   if (idx === -1) return;
-  const p = state.youth.splice(idx, 1)[0];
+  const p = ensurePlayerStats(state.youth.splice(idx, 1)[0]);
   state.roster.push(p);
   saveGame();
   showToast(`${p.name} nostettiin edustusjoukkueeseen!`);
@@ -1832,27 +2114,6 @@ function takeInvestment() {
   renderDashboard();
 }
 
-function renderClubStats() {
-  const h = state.history;
-  const total = h.wins + h.losses;
-  const pct = total ? Math.round((h.wins / total) * 100) : 0;
-  const topScorer = [...state.roster].sort((a, b) => b.pts - a.pts)[0];
-  let html = `
-    <div class="panel">
-      <div class="panel-title">Seuran historia</div>
-      <div class="row-between" style="padding:5px 0;"><span class="muted">Pelatut kaudet</span><strong>${h.seasonsPlayed}</strong></div>
-      <div class="row-between" style="padding:5px 0;"><span class="muted">Voitot – Tappiot</span><strong>${h.wins} – ${h.losses} (${pct}%)</strong></div>
-      <div class="row-between" style="padding:5px 0;"><span class="muted">Fanipohja</span><strong>${state.fans.toLocaleString('fi-FI')}</strong></div>
-      <div class="row-between" style="padding:5px 0;"><span class="muted">Kauden pistekuningas</span><strong>${topScorer ? `${topScorer.name} (${topScorer.pts} p)` : '–'}</strong></div>
-    </div>
-    <div class="panel">
-      <div class="panel-title">Pokaalikaappi</div>
-      ${h.titles.length ? h.titles.map(t => `<div style="padding:4px 0;">🏆 ${t}</div>`).join('') : '<div class="muted">Ei vielä mestaruuksia.</div>'}
-    </div>
-  `;
-  openModal('Seuratilastot', html);
-}
-
 function renderSchedule() {
   let html = '';
   state.league.schedule.forEach((round, i) => {
@@ -1980,7 +2241,7 @@ function resetGame() {
   closeModal();
 }
 
-/* ================= MATCH & SEASON ENGINE ================= */
+/* ================= MATCH & BOX SCORE ENGINE ================= */
 
 function handleContinue() {
   if (state.phase === 'OFFSEASON') {
@@ -2008,6 +2269,13 @@ function startLiveMatch(homeTeam, awayTeam, matchRef, mode) {
   const hRat = homeTeam.id === 'PLAYER' ? myOvr : homeTeam.rating;
   const aRat = awayTeam.id === 'PLAYER' ? myOvr : awayTeam.rating;
 
+  const rotation = [...state.roster].sort((a, b) => b.ovr - a.ovr).slice(0, Math.min(10, state.roster.length));
+  const box = {};
+  rotation.forEach(p => {
+    box[p.id] = { id: p.id, name: p.name, pos: p.pos, ovr: p.ovr, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, pir: 0 };
+  });
+
+  matchTab = 'log';
   activeMatch = {
     homeTeam,
     awayTeam,
@@ -2019,10 +2287,74 @@ function startLiveMatch(homeTeam, awayTeam, matchRef, mode) {
     homeScore: 0,
     awayScore: 0,
     logs: [`Ottelu alkaa! ${homeTeam.name} isännöi joukkuetta ${awayTeam.name}.`],
+    box,
     finished: false
   };
   currentView = 'match';
   renderMatchModal();
+}
+
+function distributeQuarterStats(m, myPts) {
+  const players = Object.values(m.box);
+  if (!players.length) return null;
+
+  // Pick scorers weighted by OVR until all points of the quarter are accounted for
+  let remaining = myPts;
+  let topQPlayer = players[0];
+  const qPts = {};
+  players.forEach(p => qPts[p.id] = 0);
+
+  while (remaining > 0) {
+    // Weighted pick
+    const totalW = players.reduce((s, p) => s + Math.pow(Math.max(1, p.ovr - 50), 1.6), 0);
+    let r = Math.random() * totalW;
+    let chosen = players[0];
+    for (const p of players) {
+      r -= Math.pow(Math.max(1, p.ovr - 50), 1.6);
+      if (r <= 0) { chosen = p; break; }
+    }
+
+    let pts = 2;
+    const isGuard = chosen.pos === 'PG' || chosen.pos === 'SG' || chosen.pos === 'SF';
+    if (remaining >= 3 && Math.random() < (isGuard ? 0.38 : 0.16)) {
+      pts = 3;
+      chosen.tpm++;
+      chosen.tpa++;
+      chosen.fgm++;
+      chosen.fga++;
+    } else if (remaining >= 2 && Math.random() < 0.8) {
+      pts = 2;
+      chosen.fgm++;
+      chosen.fga++;
+    } else {
+      pts = 1; // Free throw
+    }
+    chosen.pts += pts;
+    qPts[chosen.id] += pts;
+    remaining -= pts;
+    if (qPts[chosen.id] > qPts[topQPlayer.id]) topQPlayer = chosen;
+  }
+
+  // Add missed shots, rebounds, assists, steals, blocks and compute PIR
+  players.forEach(p => {
+    const isBig = p.pos === 'PF' || p.pos === 'C';
+    const isPG = p.pos === 'PG';
+    const isGuard = p.pos === 'PG' || p.pos === 'SG';
+
+    const missedFg = rand(0, 2);
+    p.fga += missedFg;
+    if (isGuard && Math.random() < 0.45) p.tpa += 1;
+
+    p.reb += isBig ? rand(1, 3) : (Math.random() < 0.55 ? 1 : 0);
+    p.ast += isPG ? rand(1, 3) : (isGuard ? rand(0, 2) : (Math.random() < 0.35 ? 1 : 0));
+    if (Math.random() < (isGuard ? 0.25 : 0.12)) p.stl += 1;
+    if (Math.random() < (isBig ? 0.28 : 0.05)) p.blk += 1;
+
+    const missed = Math.max(0, p.fga - p.fgm);
+    p.pir = p.pts + p.reb + p.ast + p.stl + p.blk - missed;
+  });
+
+  return { name: topQPlayer.name, pts: qPts[topQPlayer.id] };
 }
 
 function simQuarter(m) {
@@ -2033,11 +2365,10 @@ function simQuarter(m) {
   m.homeScore += hPts;
   m.awayScore += aPts;
 
-  const star = pick(state.roster);
-  const starPts = rand(3, 9);
-  if (star) star.pts += starPts;
+  const myPts = m.homeTeam.id === 'PLAYER' ? hPts : aPts;
+  const hero = distributeQuarterStats(m, myPts);
 
-  m.logs.push(`Q${m.quarter}: ${m.homeTeam.name} ${hPts} – ${aPts} ${m.awayTeam.name} (Tilanne ${m.homeScore}–${m.awayScore}). ${star ? star.name + ' säkitti ' + starPts + ' pistettä!' : ''}`);
+  m.logs.push(`Q${m.quarter}: ${m.homeTeam.name} ${hPts} – ${aPts} ${m.awayTeam.name} (Tilanne ${m.homeScore}–${m.awayScore}). ${hero ? `${hero.name} teki erässä ${hero.pts} pistettä!` : ''}`);
 
   if (m.quarter === 4 && m.homeScore === m.awayScore) {
     const otH = rand(7, 13) + (m.hRat >= m.aRat ? 1 : 0);
@@ -2045,14 +2376,30 @@ function simQuarter(m) {
     if (otH === otA) otA += 1;
     m.homeScore += otH;
     m.awayScore += otA;
+    const myOtPts = m.homeTeam.id === 'PLAYER' ? otH : otA;
+    distributeQuarterStats(m, myOtPts);
     m.logs.push(`JATKOAIKA! Lopputulos ${m.homeScore}–${m.awayScore}!`);
   }
 
   if (m.quarter >= 4) {
     m.finished = true;
-    state.roster.forEach(p => p.games += 1);
+    commitBoxScore(m);
     finishMatch(m);
   }
+}
+
+function commitBoxScore(m) {
+  Object.values(m.box).forEach(b => {
+    const p = state.roster.find(x => x.id === b.id);
+    if (!p) return;
+    ensurePlayerStats(p);
+    ['pts', 'reb', 'ast', 'stl', 'blk', 'fgm', 'fga', 'tpm', 'tpa', 'pir'].forEach(k => {
+      p.stats[k] += b[k];
+      p.career[k] += b[k];
+    });
+    p.stats.games += 1;
+    p.career.games += 1;
+  });
 }
 
 function playNextQuarter() {
@@ -2067,16 +2414,34 @@ function simWholeMatch() {
   renderMatchModal();
 }
 
+function setMatchTab(tab) {
+  matchTab = tab;
+  renderMatchModal();
+}
+
 function finishMatch(m) {
   const playerIsHome = m.homeTeam.id === 'PLAYER';
-  const playerWon = (playerIsHome && m.homeScore > m.awayScore) || (!playerIsHome && m.awayScore > m.homeScore);
+  const myScore = playerIsHome ? m.homeScore : m.awayScore;
+  const oppScore = playerIsHome ? m.awayScore : m.homeScore;
+  const oppName = playerIsHome ? m.awayTeam.name : m.homeTeam.name;
+  const playerWon = myScore > oppScore;
 
   state.form.push(playerWon ? 'W' : 'L');
+  const h = state.history;
   if (playerWon) {
-    state.history.wins++;
+    h.wins++;
+    if (playerIsHome) h.homeW++; else h.awayW++;
+    h.currentStreak = (h.currentStreak || 0) + 1;
+    if (h.currentStreak > (h.bestStreak || 0)) h.bestStreak = h.currentStreak;
+    const margin = myScore - oppScore;
+    if (!h.biggestWin || margin > h.biggestWin.margin) {
+      h.biggestWin = { margin, score: `${myScore}–${oppScore}`, opp: oppName };
+    }
     state.fans = Math.min(25000, state.fans + rand(60, 180));
   } else {
-    state.history.losses++;
+    h.losses++;
+    if (playerIsHome) h.homeL++; else h.awayL++;
+    h.currentStreak = 0;
     state.fans = Math.max(800, state.fans - rand(20, 70));
   }
 
@@ -2188,8 +2553,21 @@ function resolveRegularSeasonEnd() {
 
 function finishSeason(wonTitle) {
   const rank = getPlayerRank();
+  const myTeam = state.league.teams.find(t => t.id === 'PLAYER');
+  const mvp = [...state.roster].sort((a, b) => b.stats.pir - a.stats.pir)[0];
+
   state.history.seasonsPlayed++;
-  let msg = `Kausi ${state.season}/${state.season + 1} päättyi. Runkosarjan sijoitus: ${rank}.`;
+  state.history.seasonLog.push({
+    season: state.season,
+    tier: TIERS[state.tier].short,
+    rank,
+    w: myTeam ? myTeam.w : 0,
+    l: myTeam ? myTeam.l : 0,
+    wonTitle,
+    mvp: mvp ? `${mvp.name} (PIR ${avg(mvp.stats.pir, mvp.stats.games)})` : '–'
+  });
+
+  let msg = `Kausi ${state.season}/${state.season + 1} päättyi. Runkosarjan sijoitus: ${rank}. Kauden MVP: ${mvp ? mvp.name : '–'}.`;
 
   if (wonTitle && state.tier < 2) {
     state.tier++;
@@ -2220,8 +2598,7 @@ function startNewSeason() {
 
   state.roster.forEach(p => {
     p.age++;
-    p.pts = 0;
-    p.games = 0;
+    p.stats = emptyStats();
     if (p.age <= 24 && p.ovr < p.pot) p.ovr += rand(1, 2);
     else if (p.age >= 32) p.ovr = Math.max(55, p.ovr - rand(1, 2));
   });
@@ -2253,6 +2630,50 @@ function startNewSeason() {
 
 function renderMatchModal() {
   const m = activeMatch;
+  const boxList = Object.values(m.box).sort((a, b) => b.pir - a.pir);
+  const mvp = boxList[0];
+
+  const tabsHtml = m.quarter > 0 ? `
+    <div class="tabs">
+      <button class="tab-btn ${matchTab === 'log' ? 'active' : ''}" onclick="setMatchTab('log')">Otteluseuranta</button>
+      <button class="tab-btn ${matchTab === 'box' ? 'active' : ''}" onclick="setMatchTab('box')">Tilastot (Box Score)</button>
+    </div>
+  ` : '';
+
+  const mvpHtml = (m.finished && mvp) ? `
+    <div class="mvp-banner">
+      ⭐ <strong>Ottelun MVP:</strong> ${mvp.name} (${mvp.pts} p, ${mvp.reb} lev, ${mvp.ast} syö, PIR ${mvp.pir})
+    </div>
+  ` : '';
+
+  const bodyContent = matchTab === 'box' && m.quarter > 0
+    ? `
+      <div class="panel" style="padding:8px;">
+        <table class="stats-table">
+          <thead>
+            <tr><th class="name-col">Pelaaja</th><th>PTS</th><th>LEV</th><th>SYÖ</th><th>FG</th><th>PIR</th></tr>
+          </thead>
+          <tbody>
+            ${boxList.map(b => `
+              <tr>
+                <td class="name-col"><span class="pos-badge" style="font-size:9px;padding:1px 4px;">${b.pos}</span>${b.name.split(' ')[1] || b.name}</td>
+                <td><strong>${b.pts}</strong></td>
+                <td>${b.reb}</td>
+                <td>${b.ast}</td>
+                <td>${b.fgm}/${b.fga}</td>
+                <td style="color:var(--green);font-weight:700;">${b.pir}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `
+    : `
+      <div class="match-log">
+        ${m.logs.map(l => `<div class="log-line">${l}</div>`).join('')}
+      </div>
+    `;
+
   const html = `
     <div class="scoreboard">
       <div class="small" style="text-transform:uppercase;letter-spacing:1px;">
@@ -2264,9 +2685,9 @@ function renderMatchModal() {
         <div style="font-weight:800;font-size:13.5px;">${m.awayTeam.name}</div>
       </div>
     </div>
-    <div class="match-log">
-      ${m.logs.map(l => `<div class="log-line">${l}</div>`).join('')}
-    </div>
+    ${mvpHtml}
+    ${tabsHtml}
+    ${bodyContent}
     ${!m.finished ? `
       <div style="display:flex;gap:8px;">
         <button class="btn" style="flex:1;padding:12px;" onclick="playNextQuarter()">Pelaa Q${m.quarter + 1}</button>
