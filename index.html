@@ -2,7 +2,7 @@
 <html lang="fi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>BC Haaga – Euroliiga Chairman</title>
 <style>
   :root {
@@ -33,6 +33,7 @@
     background: #050506;
     color: var(--text);
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     justify-content: center;
   }
@@ -41,9 +42,11 @@
     width: 100%;
     max-width: 450px;
     min-height: 100vh;
+    min-height: 100dvh;
     background: var(--bg);
     position: relative;
-    padding-bottom: 92px;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: calc(120px + env(safe-area-inset-bottom, 24px));
     box-shadow: 0 0 40px rgba(0,0,0,0.8);
   }
 
@@ -300,7 +303,7 @@
     max-width: 450px;
     background: rgba(12, 13, 14, 0.96);
     backdrop-filter: blur(8px);
-    padding: 12px 14px 16px;
+    padding: 12px 14px calc(22px + env(safe-area-inset-bottom, 16px));
     display: flex;
     justify-content: space-between;
     gap: 14px;
@@ -310,7 +313,7 @@
 
   .btn-bottom {
     flex: 1;
-    max-width: 155px;
+    max-width: 165px;
     border: none;
     border-radius: 10px;
     padding: 11px 10px;
@@ -347,7 +350,9 @@
   .modal-sheet {
     width: 100%;
     max-width: 450px;
-    height: 92vh;
+    height: 88vh;
+    height: 88dvh;
+    max-height: calc(100dvh - 36px - env(safe-area-inset-top, 0px));
     background: #111315;
     border-top-left-radius: 18px;
     border-top-right-radius: 18px;
@@ -359,10 +364,11 @@
 
   .modal-header {
     background: #181a1d;
-    padding: 14px 16px;
-    display: flex;
+    padding: 12px 14px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    justify-content: space-between;
+    gap: 10px;
     border-bottom: 1px solid var(--border);
   }
 
@@ -370,22 +376,38 @@
     font-size: 16px;
     font-weight: 800;
     color: #fff;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .btn-close {
+  .btn-back {
     background: #2a2e33;
     color: #fff;
     border: none;
     border-radius: 8px;
-    padding: 6px 12px;
+    padding: 8px 12px;
     font-weight: 700;
     font-size: 13px;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .btn-back:active {
+    background: #3a3f46;
+  }
+
+  .modal-header-spacer {
+    width: 78px;
   }
 
   .modal-body {
-    padding: 14px;
+    padding: 14px 14px calc(48px + env(safe-area-inset-bottom, 24px));
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     flex: 1;
   }
 
@@ -557,7 +579,7 @@
 
   .toast {
     position: fixed;
-    top: 16px;
+    top: calc(16px + env(safe-area-inset-top, 0px));
     left: 50%;
     transform: translateX(-50%);
     background: #22262a;
@@ -731,8 +753,9 @@
 <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) closeModal()">
   <div class="modal-sheet">
     <div class="modal-header">
+      <button class="btn-back" onclick="closeModal()">← Takaisin</button>
       <div class="modal-title" id="modalTitle">Näkymä</div>
-      <button class="btn-close" onclick="closeModal()">Sulje</button>
+      <div class="modal-header-spacer"></div>
     </div>
     <div class="modal-body" id="modalBody"></div>
   </div>
@@ -798,7 +821,6 @@ const LAST_NAMES = [
 ];
 
 const POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C'];
-
 const COACH_STYLES = ['Tempo & Kolmoset', 'Kova Puolustus', 'Tasapainoinen', 'Korinaluspeli'];
 
 let state = null;
@@ -862,7 +884,6 @@ function createCoach(minRating, maxRating) {
 }
 
 function generateSchedule(teams) {
-  // 12 teams -> double round-robin = 22 weeks
   const ids = teams.map(t => t.id);
   const n = ids.length;
   const rounds = [];
@@ -920,16 +941,16 @@ function createNewGame(clubName = 'BC HAAGA') {
 
   const league = buildLeague(0, clubName);
 
-  const s = {
+  return {
     clubName,
     season: 2026,
     tier: 0,
     week: 1,
-    phase: 'REGULAR', // REGULAR | FINAL4_SEMI | FINAL4_FINAL | OFFSEASON
+    phase: 'REGULAR',
     cash: 1200000,
     ticketPrice: 18,
     fans: 3200,
-    arenaLevel: 1,       // cap = 2500 + level * 1500
+    arenaLevel: 1,
     trainingLevel: 1,
     youthLevel: 1,
     scoutingLevel: 1,
@@ -963,7 +984,6 @@ function createNewGame(clubName = 'BC HAAGA') {
     },
     lastWeekFinance: { tickets: 0, merch: 0, sponsor: 0, tv: 0, wages: 0, upkeep: 0, net: 0 }
   };
-  return s;
 }
 
 function generateSponsors(tierId) {
@@ -1529,7 +1549,7 @@ function renderFinances() {
     </div>
     <div class="panel">
       <div class="panel-title">Edellisen viikon tuloslaskelma</div>
-      <div class="row-between" style="padding:4px 0;"><span class="muted">Lippululot</span><span style="color:var(--green)">+${fmtMoney(f.tickets)}</span></div>
+      <div class="row-between" style="padding:4px 0;"><span class="muted">Lipputulot</span><span style="color:var(--green)">+${fmtMoney(f.tickets)}</span></div>
       <div class="row-between" style="padding:4px 0;"><span class="muted">Seurakauppa</span><span style="color:var(--green)">+${fmtMoney(f.merch)}</span></div>
       <div class="row-between" style="padding:4px 0;"><span class="muted">Sponsori</span><span style="color:var(--green)">+${fmtMoney(f.sponsor)}</span></div>
       <div class="row-between" style="padding:4px 0;"><span class="muted">TV-rahat</span><span style="color:var(--green)">+${fmtMoney(f.tv)}</span></div>
@@ -1735,7 +1755,7 @@ function startLiveMatch(homeTeam, awayTeam, matchRef, mode) {
     awayTeam,
     matchRef,
     mode,
-    hRat: hRat + 2, // home court advantage
+    hRat: hRat + 2,
     aRat,
     quarter: 0,
     homeScore: 0,
@@ -1801,7 +1821,6 @@ function finishMatch(m) {
     state.fans = Math.max(800, state.fans - rand(20, 70));
   }
 
-  // Weekly finances
   const cap = getArenaCapacity();
   const priceFactor = Math.max(0.35, 1.25 - (state.ticketPrice - 15) * 0.02);
   const attendance = playerIsHome ? Math.min(cap, Math.round(state.fans * priceFactor)) : 0;
@@ -1822,7 +1841,6 @@ function finishMatch(m) {
     m.matchRef.awayScore = m.awayScore;
     recordTeamStats(m.homeTeam, m.awayTeam, m.homeScore, m.awayScore);
 
-    // Sim other matches of the week
     const round = state.league.schedule[state.week - 1];
     round.forEach(rm => {
       if (rm === m.matchRef) return;
@@ -1941,7 +1959,6 @@ function startNewSeason() {
   state.sponsorOffers = generateSponsors(state.tier);
   state.form = [];
 
-  // Age & develop roster
   state.roster.forEach(p => {
     p.age++;
     p.pts = 0;
@@ -1950,7 +1967,6 @@ function startNewSeason() {
     else if (p.age >= 32) p.ovr = Math.max(55, p.ovr - rand(1, 2));
   });
 
-  // New youth intake
   state.youth = [];
   for (let i = 0; i < 3; i++) {
     state.youth.push(createPlayer(53 + state.youthLevel * 2, 59 + state.youthLevel * 3, 17, 19));
@@ -1998,7 +2014,7 @@ function renderMatchModal() {
         <button class="btn btn-secondary" style="flex:1;padding:12px;" onclick="simWholeMatch()">Simuloi loppuun</button>
       </div>
     ` : `
-      <button class="btn btn-full" onclick="closeModal()">Palaa toimistoon</button>
+      <button class="btn btn-full" onclick="closeModal()">← Takaisin toimistoon</button>
     `}
   `;
   openModal('Ottelupäivä', html);
