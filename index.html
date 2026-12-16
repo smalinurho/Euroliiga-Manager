@@ -9,16 +9,14 @@
     --bg: #0c0d0e;
     --surface: #1a1c1e;
     --surface-2: #24272a;
-    --surface-hover: #2c3034;
     --green: #14c947;
     --green-dark: #0fa339;
     --red: #e52020;
-    --red-dark: #b81414;
     --amber: #f59e0b;
     --text: #f3f4f6;
     --muted: #9ca3af;
     --border: #2a2d31;
-    --radius: 12px;
+    --radius: 10px;
   }
 
   * {
@@ -29,11 +27,18 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
 
-  body {
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: manipulation;
     background: #050506;
     color: var(--text);
-    min-height: 100vh;
-    min-height: 100dvh;
+  }
+
+  body {
     display: flex;
     justify-content: center;
   }
@@ -41,28 +46,30 @@
   .app {
     width: 100%;
     max-width: 450px;
-    min-height: 100vh;
-    min-height: 100dvh;
+    height: 100%;
+    height: 100dvh;
     background: var(--bg);
-    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: calc(120px + env(safe-area-inset-bottom, 24px));
     box-shadow: 0 0 40px rgba(0,0,0,0.8);
   }
 
   /* Header */
   .top-header {
-    padding: 12px 14px 6px;
+    flex-shrink: 0;
+    padding: 8px 12px 4px;
   }
 
   .club-banner {
     background: var(--green);
     color: #fff;
     text-align: center;
-    font-size: 20px;
+    font-size: clamp(16px, 4.5vw, 20px);
     font-weight: 800;
     letter-spacing: 1px;
-    padding: 15px 12px;
+    padding: clamp(9px, 1.5dvh, 14px) 10px;
     border-radius: 10px;
     text-transform: uppercase;
     box-shadow: 0 4px 14px rgba(20, 201, 71, 0.25);
@@ -75,13 +82,13 @@
     border-radius: 8px;
     margin-top: 4px;
     overflow: hidden;
-    font-size: 11px;
+    font-size: clamp(10px, 2.7vw, 11px);
     color: var(--muted);
     align-items: center;
   }
 
   .info-bar > div {
-    padding: 9px 6px;
+    padding: 7px 4px;
     text-align: center;
     white-space: nowrap;
     overflow: hidden;
@@ -92,26 +99,38 @@
     background: #232629;
     color: #fff;
     font-weight: 700;
-    font-size: 11.5px;
   }
 
   /* Main Dashboard */
   .dashboard {
-    padding: 10px 14px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 12px 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .section-block {
+    display: flex;
+    flex-direction: column;
   }
 
   .section-title {
-    font-size: 14px;
+    font-size: clamp(12px, 3.2vw, 13.5px);
     font-weight: 700;
     color: #e5e7eb;
-    margin: 14px 0 8px 2px;
+    margin: 4px 0 5px 2px;
     letter-spacing: 0.2px;
   }
 
   .card {
     background: var(--surface);
     border-radius: var(--radius);
-    padding: 12px 8px;
+    padding: 6px 4px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -122,6 +141,7 @@
     position: relative;
     user-select: none;
     border: 1px solid rgba(255,255,255,0.03);
+    min-width: 0;
   }
 
   .card:active {
@@ -130,16 +150,19 @@
   }
 
   .card-label {
-    font-size: 11px;
+    font-size: clamp(9.5px, 2.6vw, 11px);
     font-weight: 600;
     color: #d1d5db;
-    margin-top: 7px;
-    line-height: 1.15;
+    margin-top: 4px;
+    line-height: 1.1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .card-icon {
-    width: 30px;
-    height: 30px;
+    width: clamp(22px, 3.2dvh, 28px);
+    height: clamp(22px, 3.2dvh, 28px);
     color: var(--green);
     display: flex;
     align-items: center;
@@ -147,54 +170,54 @@
   }
 
   .card-icon svg {
-    width: 28px;
-    height: 28px;
+    width: 100%;
+    height: 100%;
     fill: currentColor;
   }
 
   /* Team Management Asymmetric Grid */
   .grid-team {
     display: grid;
-    grid-template-columns: 1.18fr 1fr 1fr;
-    grid-template-rows: 84px 84px;
-    gap: 8px;
+    grid-template-columns: 1.15fr 1fr 1fr;
+    grid-template-rows: repeat(2, clamp(58px, 8.6dvh, 78px));
+    gap: 6px;
   }
 
   .card-first-team {
     grid-row: span 2;
-    padding: 14px 10px;
+    padding: 10px 6px;
   }
 
   .stars-pill {
     background: var(--green);
     color: #fff;
-    padding: 4px 10px;
+    padding: 3px 8px;
     border-radius: 6px;
-    font-size: 15px;
+    font-size: clamp(12px, 3.5vw, 15px);
     letter-spacing: 1px;
     font-weight: 800;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
 
   .card-first-team .card-label {
-    font-size: 14px;
+    font-size: clamp(12px, 3.4vw, 14px);
     font-weight: 700;
     color: #fff;
-    margin-top: 4px;
+    margin-top: 2px;
   }
 
   .card-first-team .ovr-sub {
-    font-size: 11px;
+    font-size: clamp(9.5px, 2.6vw, 11px);
     color: var(--muted);
-    margin-top: 3px;
+    margin-top: 2px;
   }
 
   .status-pill {
-    font-size: 10px;
+    font-size: clamp(8.5px, 2.3vw, 10px);
     font-weight: 800;
-    padding: 4px 9px;
+    padding: 3px 7px;
     border-radius: 5px;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.4px;
     text-transform: uppercase;
     margin-bottom: 2px;
   }
@@ -206,62 +229,56 @@
   .grid-office {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    grid-auto-rows: 84px;
-    gap: 8px;
+    grid-auto-rows: clamp(58px, 8.6dvh, 78px);
+    gap: 6px;
   }
 
-  .card-store {
-    background: var(--green);
-  }
+  .card-store { background: var(--green); }
   .card-store:active { background: var(--green-dark); }
   .card-store .card-icon, .card-store .card-label { color: #fff; }
 
-  .card-finances {
-    grid-column: span 2;
-  }
+  .card-finances { grid-column: span 2; }
 
   .finances-amount {
-    font-size: 21px;
+    font-size: clamp(16px, 4.8vw, 21px);
     font-weight: 800;
     color: #fff;
     letter-spacing: -0.3px;
   }
 
-  .finances-amount.negative {
-    color: #ff5c5c;
-  }
+  .finances-amount.negative { color: #ff5c5c; }
 
   .badge-count {
     position: absolute;
-    top: 6px;
-    right: 6px;
+    top: 4px;
+    right: 4px;
     background: var(--red);
     color: #fff;
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 800;
-    min-width: 18px;
-    height: 18px;
+    min-width: 16px;
+    height: 16px;
     border-radius: 99px;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0 5px;
+    padding: 0 4px;
   }
 
   /* Leagues Grid */
   .grid-leagues {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    grid-auto-rows: 84px;
-    gap: 8px;
+    grid-auto-rows: clamp(58px, 8.6dvh, 78px);
+    gap: 6px;
   }
 
   .bonus-dot {
     position: absolute;
-    top: 7px;
-    right: 7px;
-    width: 9px;
-    height: 9px;
+    top: 5px;
+    right: 5px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--amber);
     box-shadow: 0 0 8px var(--amber);
@@ -272,19 +289,18 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 8px;
-    margin: 22px 0 8px;
-    flex-wrap: wrap;
+    gap: clamp(4px, 1.5vw, 7px);
+    padding: 4px 0 2px;
   }
 
   .form-dot {
-    width: 24px;
-    height: 24px;
+    width: clamp(20px, 5.5vw, 24px);
+    height: clamp(20px, 5.5vw, 24px);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: clamp(9.5px, 2.5vw, 11px);
     font-weight: 800;
     color: #fff;
     background: #272a2e;
@@ -293,51 +309,46 @@
   .form-dot.W { background: var(--green); }
   .form-dot.L { background: var(--red); }
 
-  /* Bottom Action Bar */
+  /* Bottom Action Bar (in flex flow, never covered by mobile browser bars) */
   .bottom-bar {
-    position: fixed;
-    bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
+    flex-shrink: 0;
     width: 100%;
-    max-width: 450px;
-    background: rgba(12, 13, 14, 0.96);
-    backdrop-filter: blur(8px);
-    padding: 12px 14px calc(22px + env(safe-area-inset-bottom, 16px));
+    background: #121416;
+    padding: 8px 12px max(10px, env(safe-area-inset-bottom, 10px));
     display: flex;
     justify-content: space-between;
-    gap: 14px;
+    gap: 12px;
     border-top: 1px solid #1e2023;
-    z-index: 40;
   }
 
   .btn-bottom {
     flex: 1;
-    max-width: 165px;
     border: none;
     border-radius: 10px;
-    padding: 11px 10px;
+    padding: clamp(8px, 1.3dvh, 11px) 10px;
     color: #fff;
     font-weight: 800;
-    font-size: 13px;
+    font-size: clamp(12px, 3.2vw, 13px);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
     cursor: pointer;
-    transition: transform 0.1s ease, filter 0.15s;
+    transition: transform 0.1s ease;
   }
 
   .btn-bottom:active { transform: scale(0.96); }
   .btn-red { background: var(--red); }
   .btn-green { background: var(--green); }
-  .btn-bottom span.ico { font-size: 16px; line-height: 1; }
+  .btn-bottom span.ico { font-size: 15px; line-height: 1; }
 
   /* Modal / Subview */
   .modal-overlay {
     position: fixed;
     inset: 0;
+    width: 100%;
+    height: 100dvh;
     background: rgba(0, 0, 0, 0.85);
     display: none;
     justify-content: center;
@@ -350,30 +361,28 @@
   .modal-sheet {
     width: 100%;
     max-width: 450px;
-    height: 88vh;
-    height: 88dvh;
-    max-height: calc(100dvh - 36px - env(safe-area-inset-top, 0px));
+    height: 100%;
+    height: 100dvh;
     background: #111315;
-    border-top-left-radius: 18px;
-    border-top-right-radius: 18px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-top: 1px solid #2a2e33;
+    padding-top: env(safe-area-inset-top, 0px);
   }
 
   .modal-header {
+    flex-shrink: 0;
     background: #181a1d;
-    padding: 12px 14px;
+    padding: 10px 12px;
     display: grid;
     grid-template-columns: auto 1fr auto;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     border-bottom: 1px solid var(--border);
   }
 
   .modal-title {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 800;
     color: #fff;
     text-align: center;
@@ -387,28 +396,24 @@
     color: #fff;
     border: none;
     border-radius: 8px;
-    padding: 8px 12px;
+    padding: 8px 11px;
     font-weight: 700;
-    font-size: 13px;
+    font-size: 12.5px;
     cursor: pointer;
     display: flex;
     align-items: center;
     gap: 4px;
   }
 
-  .btn-back:active {
-    background: #3a3f46;
-  }
-
-  .modal-header-spacer {
-    width: 78px;
-  }
+  .btn-back:active { background: #3a3f46; }
+  .modal-header-spacer { width: 74px; }
 
   .modal-body {
-    padding: 14px 14px calc(48px + env(safe-area-inset-bottom, 24px));
+    flex: 1;
+    min-height: 0;
+    padding: 12px 12px max(24px, env(safe-area-inset-bottom, 20px));
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    flex: 1;
   }
 
   /* UI Components inside modals */
@@ -421,7 +426,7 @@
   }
 
   .panel-title {
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     color: var(--green);
     margin-bottom: 8px;
@@ -444,7 +449,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
 
   .pos-badge {
@@ -463,8 +468,8 @@
     color: #fff;
     font-weight: 800;
     font-size: 13px;
-    min-width: 34px;
-    height: 30px;
+    min-width: 32px;
+    height: 28px;
     border-radius: 6px;
     display: flex;
     align-items: center;
@@ -474,23 +479,20 @@
   .btn {
     border: none;
     border-radius: 8px;
-    padding: 8px 12px;
+    padding: 8px 11px;
     font-weight: 700;
     font-size: 12px;
     cursor: pointer;
     color: #fff;
     background: var(--green);
+    white-space: nowrap;
   }
 
-  .btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .btn-danger { background: var(--red); }
   .btn-secondary { background: #32363b; }
   .btn-amber { background: var(--amber); color: #111; }
-  .btn-full { width: 100%; padding: 11px; font-size: 14px; }
+  .btn-full { width: 100%; padding: 11px; font-size: 13.5px; }
 
   .muted { color: var(--muted); font-size: 12px; }
   .small { font-size: 11px; color: var(--muted); }
@@ -502,7 +504,7 @@
   }
 
   table.standings th, table.standings td {
-    padding: 8px 5px;
+    padding: 7px 4px;
     text-align: center;
     border-bottom: 1px solid #23262a;
   }
@@ -513,15 +515,8 @@
     font-size: 11px;
   }
 
-  table.standings td.team-col, table.standings th.team-col {
-    text-align: left;
-  }
-
-  table.standings tr.my-team {
-    background: rgba(20, 201, 71, 0.16);
-    font-weight: 800;
-  }
-
+  table.standings td.team-col, table.standings th.team-col { text-align: left; }
+  table.standings tr.my-team { background: rgba(20, 201, 71, 0.16); font-weight: 800; }
   table.standings tr.promo td:first-child { color: var(--green); font-weight: 800; }
   table.standings tr.releg td:first-child { color: var(--red); font-weight: 800; }
 
@@ -530,7 +525,7 @@
     background: linear-gradient(145deg, #1b221d, #141618);
     border: 1px solid #2a3b2e;
     border-radius: 12px;
-    padding: 16px 12px;
+    padding: 14px 10px;
     text-align: center;
     margin-bottom: 12px;
   }
@@ -540,11 +535,11 @@
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: 8px;
-    margin: 10px 0;
+    margin: 8px 0;
   }
 
   .score-num {
-    font-size: 32px;
+    font-size: clamp(24px, 7vw, 32px);
     font-weight: 900;
     letter-spacing: 1px;
   }
@@ -573,26 +568,27 @@
     border: 1px solid #33383e;
     background: #141618;
     color: #fff;
-    font-size: 14px;
+    font-size: 16px;
     margin-bottom: 10px;
   }
 
   .toast {
     position: fixed;
-    top: calc(16px + env(safe-area-inset-top, 0px));
+    top: calc(12px + env(safe-area-inset-top, 0px));
     left: 50%;
     transform: translateX(-50%);
     background: #22262a;
     color: #fff;
     border-left: 4px solid var(--green);
-    padding: 10px 16px;
+    padding: 10px 14px;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
     z-index: 200;
     box-shadow: 0 8px 24px rgba(0,0,0,0.6);
     display: none;
     max-width: 90%;
+    text-align: center;
   }
 </style>
 </head>
@@ -612,123 +608,129 @@
   <!-- DASHBOARD -->
   <div class="dashboard">
     <!-- TEAM MANAGEMENT -->
-    <div class="section-title">Joukkueen hallinta</div>
-    <div class="grid-team">
-      <div class="card card-first-team" onclick="openView('firstTeam')">
-        <div class="stars-pill" id="teamStars">★★★☆☆</div>
-        <div class="card-label">Edustusjoukkue</div>
-        <div class="ovr-sub" id="teamOvrText">OVR 68 • 10 pelaajaa</div>
-      </div>
-
-      <div class="card" onclick="openView('transferMarket')">
-        <div class="status-pill status-open" id="marketBadge">AVOINNA</div>
-        <div class="card-label">Siirtomarkkinat</div>
-      </div>
-
-      <div class="card" onclick="openView('manager')">
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24"><path d="M10 4h4a2 2 0 0 1 2 2v1h4a2 2 0 0 1 2 2v3H2V9a2 2 0 0 1 2-2h4V6a2 2 0 0 1 2-2zm4 3V6h-4v1h4zm8 7v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5h8v1a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-1h8z"/></svg>
+    <div class="section-block">
+      <div class="section-title">Joukkueen hallinta</div>
+      <div class="grid-team">
+        <div class="card card-first-team" onclick="openView('firstTeam')">
+          <div class="stars-pill" id="teamStars">★★★☆☆</div>
+          <div class="card-label">Edustusjoukkue</div>
+          <div class="ovr-sub" id="teamOvrText">OVR 68 • 10 pel.</div>
         </div>
-        <div class="card-label">Päävalmentaja</div>
-      </div>
 
-      <div class="card" onclick="openView('youthTeam')">
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
+        <div class="card" onclick="openView('transferMarket')">
+          <div class="status-pill status-open" id="marketBadge">AVOINNA</div>
+          <div class="card-label">Siirtomarkkinat</div>
         </div>
-        <div class="card-label">Junioriakatemia</div>
-      </div>
 
-      <div class="card" onclick="openView('playerTraining')">
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24"><path d="M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29z"/></svg>
+        <div class="card" onclick="openView('manager')">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M10 4h4a2 2 0 0 1 2 2v1h4a2 2 0 0 1 2 2v3H2V9a2 2 0 0 1 2-2h4V6a2 2 0 0 1 2-2zm4 3V6h-4v1h4zm8 7v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5h8v1a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-1h8z"/></svg>
+          </div>
+          <div class="card-label">Valmentaja</div>
         </div>
-        <div class="card-label">Pelaajaharjoittelu</div>
+
+        <div class="card" onclick="openView('youthTeam')">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
+          </div>
+          <div class="card-label">Akatemia</div>
+        </div>
+
+        <div class="card" onclick="openView('playerTraining')">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29z"/></svg>
+          </div>
+          <div class="card-label">Harjoittelu</div>
+        </div>
       </div>
     </div>
 
     <!-- CLUB OFFICE -->
-    <div class="section-title">Seuran toimisto</div>
-    <div class="grid-office">
-      <div class="card" onclick="openView('inbox')">
-        <div class="badge-count" id="inboxBadge" style="display:none;">0</div>
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+    <div class="section-block">
+      <div class="section-title">Seuran toimisto</div>
+      <div class="grid-office">
+        <div class="card" onclick="openView('inbox')">
+          <div class="badge-count" id="inboxBadge" style="display:none;">0</div>
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+          </div>
+          <div class="card-label">Saapuneet</div>
         </div>
-        <div class="card-label">Saapuneet</div>
-      </div>
 
-      <div class="card" onclick="openView('sponsors')">
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24"><path d="M12.5 7.5l-3.5 3.5-2-2L2 14l1.5 1.5L7 12l2 2 5-5 3.5 3.5L22 8l-1.5-1.5L17.5 9.5 12.5 4.5zM2 18h20v2H2z"/></svg>
+        <div class="card" onclick="openView('sponsors')">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M12.5 7.5l-3.5 3.5-2-2L2 14l1.5 1.5L7 12l2 2 5-5 3.5 3.5L22 8l-1.5-1.5L17.5 9.5 12.5 4.5zM2 18h20v2H2z"/></svg>
+          </div>
+          <div class="card-label">Sponsorit</div>
         </div>
-        <div class="card-label">Sponsorit</div>
-      </div>
 
-      <div class="card" onclick="openView('trainingCenter')">
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24"><path d="M12 2L4 20h16L12 2zm0 5.5L16.5 18h-9L12 7.5z"/></svg>
+        <div class="card" onclick="openView('trainingCenter')">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 2L4 20h16L12 2zm0 5.5L16.5 18h-9L12 7.5z"/></svg>
+          </div>
+          <div class="card-label">Treenikeskus</div>
         </div>
-        <div class="card-label">Harjoituskeskus</div>
-      </div>
 
-      <div class="card card-store" onclick="openView('store')">
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zM7.16 14.26l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 3.5H5.21l-.94-2H1v2h2l3.6 7.59-1.35 2.44C4.52 14.37 5.48 16 7 16h12v-2H7.42c-.14 0-.25-.11-.26-.25z"/></svg>
+        <div class="card card-store" onclick="openView('store')">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zM7.16 14.26l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 3.5H5.21l-.94-2H1v2h2l3.6 7.59-1.35 2.44C4.52 14.37 5.48 16 7 16h12v-2H7.42c-.14 0-.25-.11-.26-.25z"/></svg>
+          </div>
+          <div class="card-label">Kauppa</div>
         </div>
-        <div class="card-label">Seurakauppa</div>
-      </div>
 
-      <div class="card" onclick="openView('arena')">
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24"><path d="M22 10V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4c1.1 0 2 .9 2 2s-.9 2-2 2v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-9 7.5h-2v-2h2v2zm0-4.5h-2v-2h2v2zm0-4.5h-2v-2h2v2z"/></svg>
+        <div class="card" onclick="openView('arena')">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M22 10V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4c1.1 0 2 .9 2 2s-.9 2-2 2v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-9 7.5h-2v-2h2v2zm0-4.5h-2v-2h2v2zm0-4.5h-2v-2h2v2z"/></svg>
+          </div>
+          <div class="card-label">Areena</div>
         </div>
-        <div class="card-label">Areena</div>
-      </div>
 
-      <div class="card" onclick="openView('scouting')">
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <div class="card" onclick="openView('scouting')">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          </div>
+          <div class="card-label">Kykyetsintä</div>
         </div>
-        <div class="card-label">Kykyjenetsintä</div>
-      </div>
 
-      <div class="card card-finances" onclick="openView('finances')">
-        <div class="finances-amount" id="cashDisplay">€ 1,20M</div>
-        <div class="card-label">Talous</div>
+        <div class="card card-finances" onclick="openView('finances')">
+          <div class="finances-amount" id="cashDisplay">€ 1,20M</div>
+          <div class="card-label">Talous</div>
+        </div>
       </div>
     </div>
 
     <!-- LEAGUES -->
-    <div class="section-title">Sarjat</div>
-    <div class="grid-leagues">
-      <div class="card" onclick="openView('clubStats')">
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99zM4 20h16v2H4z"/></svg>
+    <div class="section-block">
+      <div class="section-title">Sarjat</div>
+      <div class="grid-leagues">
+        <div class="card" onclick="openView('clubStats')">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99zM4 20h16v2H4z"/></svg>
+          </div>
+          <div class="card-label">Tilastot</div>
         </div>
-        <div class="card-label">Seuratilastot</div>
-      </div>
 
-      <div class="card" onclick="openView('schedule')">
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"/></svg>
+        <div class="card" onclick="openView('schedule')">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"/></svg>
+          </div>
+          <div class="card-label">Ohjelma</div>
         </div>
-        <div class="card-label">Otteluohjelma</div>
-      </div>
 
-      <div class="card" onclick="openView('standings')">
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+        <div class="card" onclick="openView('standings')">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+          </div>
+          <div class="card-label">Taulukko</div>
         </div>
-        <div class="card-label">Sarjataulukko</div>
-      </div>
 
-      <div class="card" onclick="openView('dailyBonus')">
-        <div class="bonus-dot" id="bonusDot" style="display:none;"></div>
-        <div class="card-icon">
-          <svg viewBox="0 0 24 24"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+        <div class="card" onclick="openView('dailyBonus')">
+          <div class="bonus-dot" id="bonusDot" style="display:none;"></div>
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+          </div>
+          <div class="card-label">Bonus</div>
         </div>
-        <div class="card-label">Päivän bonus</div>
       </div>
     </div>
 
@@ -736,7 +738,7 @@
     <div class="form-strip" id="formStrip"></div>
   </div>
 
-  <!-- BOTTOM FIXED BAR -->
+  <!-- BOTTOM BAR -->
   <div class="bottom-bar">
     <button class="btn-bottom btn-red" onclick="openView('settings')">
       <span class="ico">⚙</span>
@@ -1057,7 +1059,7 @@ function renderDashboard() {
   document.getElementById('infoRank').textContent = `${rank}. sija – ${TIERS[state.tier].short}`;
 
   if (state.phase === 'REGULAR') {
-    document.getElementById('infoWeek').textContent = `Viikko ${state.week} / 22`;
+    document.getElementById('infoWeek').textContent = `Vk ${state.week} / 22`;
     document.getElementById('continueLabel').textContent = 'Pelaa kierros';
   } else if (state.phase === 'FINAL4_SEMI') {
     document.getElementById('infoWeek').textContent = 'Final Four: Välierä';
@@ -1073,7 +1075,7 @@ function renderDashboard() {
   const ovr = getTeamOvr();
   const starsCount = Math.max(1, Math.min(5, Math.round((ovr - 54) / 7.5)));
   document.getElementById('teamStars').textContent = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
-  document.getElementById('teamOvrText').textContent = `OVR ${ovr} • ${state.roster.length} pelaajaa`;
+  document.getElementById('teamOvrText').textContent = `OVR ${ovr} • ${state.roster.length} pel.`;
 
   const mBadge = document.getElementById('marketBadge');
   if (isMarketOpen()) {
@@ -1110,7 +1112,9 @@ function renderDashboard() {
 
 function openModal(title, html) {
   document.getElementById('modalTitle').textContent = title;
-  document.getElementById('modalBody').innerHTML = html;
+  const body = document.getElementById('modalBody');
+  body.innerHTML = html;
+  body.scrollTop = 0;
   document.getElementById('modalOverlay').classList.add('active');
 }
 
@@ -1162,11 +1166,11 @@ function renderFirstTeam() {
     const ppg = p.games ? (p.pts / p.games).toFixed(1) : '0.0';
     html += `
       <div class="list-item">
-        <div>
+        <div style="min-width:0;">
           <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
-          <div class="small">Ikä ${p.age} • Pot ${p.pot} • ${ppg} pts/o • Palkka ${fmtMoney(p.salary)}/vk</div>
+          <div class="small">Ikä ${p.age} • Pot ${p.pot} • ${ppg} pts/o • ${fmtMoney(p.salary)}/vk</div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <div class="ovr-badge">${p.ovr}</div>
           <button class="btn btn-danger" onclick="sellPlayer('${p.id}')" ${state.roster.length <= 7 ? 'disabled' : ''}>Myy</button>
         </div>
@@ -1198,7 +1202,7 @@ function renderTransferMarket() {
         <div style="font-weight:800;">Siirtoikkuna: ${open ? '<span style="color:var(--green)">AVOINNA</span>' : '<span style="color:var(--red)">SULJETTU</span>'}</div>
         <div class="small">Avoinna viikoilla 1–4, 11–14 sekä kausitauolla.</div>
       </div>
-      <div style="font-weight:800;">${fmtMoney(state.cash)}</div>
+      <div style="font-weight:800;white-space:nowrap;">${fmtMoney(state.cash)}</div>
     </div>
   `;
   if (!open) {
@@ -1207,12 +1211,12 @@ function renderTransferMarket() {
   state.transferList.forEach(p => {
     html += `
       <div class="list-item">
-        <div>
+        <div style="min-width:0;">
           <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
           <div class="small">Ikä ${p.age} • Pot ${p.pot} • Palkka ${fmtMoney(p.salary)}/vk</div>
           <div style="font-size:12px;font-weight:700;color:var(--green);margin-top:2px;">Hinta: ${fmtMoney(p.value)}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <div class="ovr-badge">${p.ovr}</div>
           <button class="btn" onclick="buyPlayer('${p.id}')" ${(!open || state.cash < p.value || state.roster.length >= 14) ? 'disabled' : ''}>Osta</button>
         </div>
@@ -1257,12 +1261,12 @@ function renderManager() {
     const signFee = m.salary * 10;
     html += `
       <div class="list-item">
-        <div>
+        <div style="min-width:0;">
           <div style="font-weight:700;">${m.name}</div>
           <div class="small">${m.style} • Palkka ${fmtMoney(m.salary)}/vk</div>
           <div class="small" style="color:var(--amber);">Allekirjoitusmaksu: ${fmtMoney(signFee)}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <div class="ovr-badge">${m.rating}</div>
           <button class="btn" onclick="hireCoach('${m.id}')" ${state.cash < signFee ? 'disabled' : ''}>Palkkaa</button>
         </div>
@@ -1308,11 +1312,11 @@ function renderYouthTeam() {
   state.youth.forEach(p => {
     html += `
       <div class="list-item">
-        <div>
+        <div style="min-width:0;">
           <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
           <div class="small">Ikä ${p.age} • Pot ${p.pot} • Palkka ${fmtMoney(p.salary)}/vk</div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <div class="ovr-badge">${p.ovr}</div>
           <button class="btn" onclick="promoteYouth('${p.id}')" ${state.roster.length >= 14 ? 'disabled' : ''}>Nosta</button>
         </div>
@@ -1606,7 +1610,7 @@ function renderSchedule() {
     const myWin = played && ((m.home === 'PLAYER' && m.homeScore > m.awayScore) || (m.away === 'PLAYER' && m.awayScore > m.homeScore));
     html += `
       <div class="list-item" style="${i + 1 === state.week && state.phase === 'REGULAR' ? 'border:1px solid var(--green);' : ''}">
-        <div class="small" style="min-width:42px;">Vk ${i + 1}</div>
+        <div class="small" style="min-width:38px;">Vk ${i + 1}</div>
         <div style="flex:1;font-size:12px;">
           <span style="${m.home === 'PLAYER' ? 'font-weight:800;color:#fff;' : ''}">${homeTeam.name}</span>
           <span class="muted"> vs </span>
@@ -2000,9 +2004,9 @@ function renderMatchModal() {
         ${m.finished ? 'Lopputulos' : (m.quarter === 0 ? 'Ottelu valmis alkamaan' : `Neljännes ${m.quarter} / 4`)}
       </div>
       <div class="score-teams">
-        <div style="font-weight:800;font-size:14px;">${m.homeTeam.name}</div>
+        <div style="font-weight:800;font-size:13.5px;">${m.homeTeam.name}</div>
         <div class="score-num">${m.homeScore} – ${m.awayScore}</div>
-        <div style="font-weight:800;font-size:14px;">${m.awayTeam.name}</div>
+        <div style="font-weight:800;font-size:13.5px;">${m.awayTeam.name}</div>
       </div>
     </div>
     <div class="match-log">
