@@ -309,7 +309,7 @@
   .form-dot.W { background: var(--green); }
   .form-dot.L { background: var(--red); }
 
-  /* Bottom Action Bar (in flex flow, never covered by mobile browser bars) */
+  /* Bottom Action Bar */
   .bottom-bar {
     flex-shrink: 0;
     width: 100%;
@@ -496,6 +496,38 @@
 
   .muted { color: var(--muted); font-size: 12px; }
   .small { font-size: 11px; color: var(--muted); }
+
+  /* Negotiation UI */
+  .patience-bar {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .patience-pip {
+    flex: 1;
+    height: 7px;
+    border-radius: 99px;
+    background: #2b2f35;
+  }
+  .patience-pip.on { background: var(--green); }
+  .patience-pip.low { background: var(--amber); }
+  .patience-pip.crit { background: var(--red); }
+
+  .offer-slider {
+    width: 100%;
+    accent-color: var(--green);
+    margin: 12px 0;
+  }
+
+  .neg-bubble {
+    background: #14171a;
+    border-left: 3px solid var(--amber);
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
 
   table.standings {
     width: 100%;
@@ -755,7 +787,7 @@
 <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) closeModal()">
   <div class="modal-sheet">
     <div class="modal-header">
-      <button class="btn-back" onclick="closeModal()">← Takaisin</button>
+      <button class="btn-back" id="modalBackBtn" onclick="handleModalBack()">← Takaisin</button>
       <div class="modal-title" id="modalTitle">Näkymä</div>
       <div class="modal-header-spacer"></div>
     </div>
@@ -766,7 +798,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const SAVE_KEY = 'bc_haaga_chairman_v1';
+const SAVE_KEY = 'bc_haaga_chairman_v2';
 
 const TIERS = [
   {
@@ -810,6 +842,8 @@ const TIERS = [
   }
 ];
 
+const ALL_CLUBS = TIERS.flatMap(t => t.opponents);
+
 const FIRST_NAMES = [
   'Mikko', 'Lauri', 'Sasu', 'Elias', 'Olli', 'Miro', 'Aatu', 'Tuomas',
   'Luka', 'Nikola', 'Marko', 'Stefan', 'Darius', 'Tomas', 'Jalen', 'Marcus',
@@ -827,6 +861,7 @@ const COACH_STYLES = ['Tempo & Kolmoset', 'Kova Puolustus', 'Tasapainoinen', 'Ko
 
 let state = null;
 let activeMatch = null;
+let activeNegotiation = null;
 let currentView = null;
 
 function rand(min, max) {
@@ -835,6 +870,10 @@ function rand(min, max) {
 
 function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function roundTo5k(n) {
+  return Math.max(5000, Math.round(n / 5000) * 5000);
 }
 
 function fmtMoney(n) {
@@ -853,14 +892,14 @@ function showToast(msg) {
   window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2600);
 }
 
-function createPlayer(minOvr, maxOvr, ageMin = 19, ageMax = 32, forcedPos = null) {
+function createPlayer(minOvr, maxOvr, ageMin = 19, ageMax = 32, forcedPos = null, withClub = false) {
   const ovr = rand(minOvr, maxOvr);
   const age = rand(ageMin, ageMax);
   const pot = Math.min(99, ovr + (age < 23 ? rand(4, 14) : rand(0, 3)));
   const pos = forcedPos || pick(POSITIONS);
   const salary = Math.round(Math.pow(Math.max(1, ovr - 52), 2.15) * 28);
-  const value = Math.round(salary * (age < 25 ? 24 : 15));
-  return {
+  const value = roundTo5k(salary * (age < 25 ? 24 : 15));
+  const p = {
     id: Math.random().toString(36).slice(2, 9),
     name: `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`,
     pos,
@@ -872,6 +911,13 @@ function createPlayer(minOvr, maxOvr, ageMin = 19, ageMax = 32, forcedPos = null
     pts: 0,
     games: 0
   };
+  if (withClub) {
+    p.club = pick(ALL_CLUBS);
+    p.askingPrice = roundTo5k(value * (1.08 + Math.random() * 0.22));
+    p.minPrice = roundTo5k(value * (0.82 + Math.random() * 0.16));
+    p.negotiationFailed = false;
+  }
+  return p;
 }
 
 function createCoach(minRating, maxRating) {
@@ -972,7 +1018,7 @@ function createNewGame(clubName = 'BC HAAGA') {
         id: 'welcome',
         week: 1,
         title: 'Tervetuloa puheenjohtajaksi!',
-        body: `Olet ottanut ${clubName} -seuran johtoon FIBA Europe Cupissa. Valitse ensin sponsori, vahvista joukkuetta ja tavoittele nousua Euroliigaan!`,
+        body: `Olet ottanut ${clubName} -seuran johtoon FIBA Europe Cupissa. Valitse ensin sponsori, neuvottele vahvistuksista ja tavoittele nousua Euroliigaan!`,
         read: false
       }
     ],
@@ -1002,7 +1048,7 @@ function generateTransferList(tierId, scoutLvl) {
   const list = [];
   const count = 5 + scoutLvl;
   for (let i = 0; i < count; i++) {
-    list.push(createPlayer(base - 4, base + 5 + scoutLvl, 19, 31));
+    list.push(createPlayer(base - 4, base + 5 + scoutLvl, 19, 31, null, true));
   }
   return list.sort((a, b) => b.ovr - a.ovr);
 }
@@ -1118,8 +1164,18 @@ function openModal(title, html) {
   document.getElementById('modalOverlay').classList.add('active');
 }
 
+function handleModalBack() {
+  if (currentView === 'negotiation') {
+    activeNegotiation = null;
+    openView('transferMarket');
+  } else {
+    closeModal();
+  }
+}
+
 function closeModal() {
   document.getElementById('modalOverlay').classList.remove('active');
+  activeNegotiation = null;
   currentView = null;
   renderDashboard();
 }
@@ -1194,6 +1250,8 @@ function sellPlayer(id) {
   renderDashboard();
 }
 
+/* ================= TRANSFER MARKET & NEGOTIATION ================= */
+
 function renderTransferMarket() {
   const open = isMarketOpen();
   let html = `
@@ -1209,16 +1267,21 @@ function renderTransferMarket() {
     html += `<div class="panel muted">Siirtoikkuna on suljettu. Voit silti tarkkailla kykyjenetsijöiden löytämiä kohteita seuraavaa ikkunaa varten.</div>`;
   }
   state.transferList.forEach(p => {
+    const failed = p.negotiationFailed;
     html += `
       <div class="list-item">
         <div style="min-width:0;">
           <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
+          <div class="small" style="color:#d1d5db;">Seura: ${p.club || 'Vapaa agentti'}</div>
           <div class="small">Ikä ${p.age} • Pot ${p.pot} • Palkka ${fmtMoney(p.salary)}/vk</div>
-          <div style="font-size:12px;font-weight:700;color:var(--green);margin-top:2px;">Hinta: ${fmtMoney(p.value)}</div>
+          <div style="font-size:12px;font-weight:700;color:var(--green);margin-top:2px;">Arvioitu arvo: ${fmtMoney(p.value)}</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <div class="ovr-badge">${p.ovr}</div>
-          <button class="btn" onclick="buyPlayer('${p.id}')" ${(!open || state.cash < p.value || state.roster.length >= 14) ? 'disabled' : ''}>Osta</button>
+          ${failed
+            ? `<button class="btn btn-secondary" disabled>Kariutui</button>`
+            : `<button class="btn" onclick="startNegotiation('${p.id}')" ${(!open || state.roster.length >= 14) ? 'disabled' : ''}>Neuvottele</button>`
+          }
         </div>
       </div>
     `;
@@ -1226,21 +1289,212 @@ function renderTransferMarket() {
   openModal('Siirtomarkkinat', html);
 }
 
-function buyPlayer(id) {
+function startNegotiation(playerId) {
   if (!isMarketOpen()) return;
   if (state.roster.length >= 14) return showToast('Kokoonpano täynnä (max 14 pelaajaa).');
-  const idx = state.transferList.findIndex(p => p.id === id);
+  const p = state.transferList.find(x => x.id === playerId);
+  if (!p || p.negotiationFailed) return;
+
+  const asking = p.askingPrice || roundTo5k(p.value * 1.15);
+  const minPrice = p.minPrice || roundTo5k(p.value * 0.9);
+  const initialOffer = roundTo5k(Math.min(state.cash, p.value * 0.9));
+
+  activeNegotiation = {
+    playerId: p.id,
+    club: p.club || 'Eurooppalainen seura',
+    askingPrice: asking,
+    minPrice,
+    offer: Math.max(5000, initialOffer),
+    patience: 3,
+    maxPatience: 3,
+    message: `"${p.name} on tärkeä osa joukkuettamme. Päästämme hänet lähtemään hintaan ${fmtMoney(asking)}."`,
+    status: 'ACTIVE' // ACTIVE | ACCEPTED | FAILED
+  };
+  currentView = 'negotiation';
+  renderNegotiation();
+}
+
+function renderNegotiation() {
+  const neg = activeNegotiation;
+  const p = state.transferList.find(x => x.id === neg.playerId);
+  if (!p) return openView('transferMarket');
+
+  const minSlider = roundTo5k(p.value * 0.5);
+  const maxSlider = roundTo5k(Math.max(neg.askingPrice * 1.1, p.value * 1.4));
+  const canAffordOffer = state.cash >= neg.offer;
+  const canAffordAsk = state.cash >= neg.askingPrice;
+
+  const pips = [];
+  for (let i = 0; i < neg.maxPatience; i++) {
+    let cls = '';
+    if (i < neg.patience) {
+      cls = neg.patience === 1 ? 'crit' : neg.patience === 2 ? 'low' : 'on';
+    }
+    pips.push(`<div class="patience-pip ${cls}"></div>`);
+  }
+
+  let html = `
+    <div class="panel">
+      <div class="row-between">
+        <div>
+          <span class="pos-badge">${p.pos}</span><strong style="font-size:15px;">${p.name}</strong>
+          <div class="small" style="margin-top:2px;">Nykyinen seura: <strong style="color:#fff;">${neg.club}</strong></div>
+          <div class="small">Ikä ${p.age} • Pot ${p.pot} • Palkka ${fmtMoney(p.salary)}/vk</div>
+        </div>
+        <div class="ovr-badge" style="width:38px;height:34px;font-size:15px;">${p.ovr}</div>
+      </div>
+      <hr style="border:0;border-top:1px solid #2a2d31;margin:10px 0;">
+      <div class="row-between">
+        <div>
+          <div class="small">Markkina-arvo</div>
+          <div style="font-weight:700;">${fmtMoney(p.value)}</div>
+        </div>
+        <div style="text-align:center;">
+          <div class="small">Seuran pyyntö</div>
+          <div style="font-weight:800;color:var(--amber);font-size:15px;">${fmtMoney(neg.askingPrice)}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="small">Oma kassa</div>
+          <div style="font-weight:700;color:${state.cash < neg.offer ? 'var(--red)' : 'var(--green)'};">${fmtMoney(state.cash)}</div>
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <div class="small">Myyvän seuran kärsivällisyys (${neg.patience}/${neg.maxPatience})</div>
+        <div class="patience-bar">${pips.join('')}</div>
+      </div>
+    </div>
+
+    <div class="neg-bubble">
+      <div class="small" style="color:var(--amber);font-weight:700;margin-bottom:3px;">${neg.club} – GM:</div>
+      ${neg.message}
+    </div>
+  `;
+
+  if (neg.status === 'ACTIVE') {
+    html += `
+      <div class="panel">
+        <div class="panel-title">Sinun tarjouksesi</div>
+        <div class="row-between">
+          <button class="btn btn-secondary" onclick="adjustOffer(-10000)">-10k</button>
+          <div id="offerDisplay" style="font-size:22px;font-weight:900;color:${canAffordOffer ? '#fff' : 'var(--red)'};">${fmtMoney(neg.offer)}</div>
+          <button class="btn btn-secondary" onclick="adjustOffer(10000)">+10k</button>
+        </div>
+        <input type="range" class="offer-slider" min="${minSlider}" max="${maxSlider}" step="5000" value="${neg.offer}" oninput="setOfferSlider(this.value)" />
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button class="btn" style="flex:1;padding:11px;" onclick="submitOffer()" ${!canAffordOffer ? 'disabled' : ''}>
+            Tee tarjous
+          </button>
+          <button class="btn btn-amber" style="flex:1;padding:11px;" onclick="acceptAskingPrice()" ${!canAffordAsk ? 'disabled' : ''}>
+            Hyväksy ${fmtMoney(neg.askingPrice)}
+          </button>
+        </div>
+      </div>
+    `;
+  } else if (neg.status === 'FAILED') {
+    html += `
+      <button class="btn btn-secondary btn-full" onclick="openView('transferMarket')">← Palaa siirtomarkkinoille</button>
+    `;
+  }
+
+  openModal('Siirtoneuvottelu', html);
+}
+
+function setOfferSlider(val) {
+  if (!activeNegotiation) return;
+  activeNegotiation.offer = parseInt(val, 10);
+  const el = document.getElementById('offerDisplay');
+  if (el) {
+    el.textContent = fmtMoney(activeNegotiation.offer);
+    el.style.color = state.cash >= activeNegotiation.offer ? '#fff' : 'var(--red)';
+  }
+}
+
+function adjustOffer(delta) {
+  if (!activeNegotiation) return;
+  activeNegotiation.offer = Math.max(5000, activeNegotiation.offer + delta);
+  renderNegotiation();
+}
+
+function completeTransfer(playerId, finalPrice) {
+  const idx = state.transferList.findIndex(p => p.id === playerId);
   if (idx === -1) return;
-  const p = state.transferList[idx];
-  if (state.cash < p.value) return showToast('Kassa ei riitä!');
-  state.cash -= p.value;
+  if (state.cash < finalPrice) return showToast('Kassa ei riitä!');
+  const p = state.transferList.splice(idx, 1)[0];
+  delete p.club;
+  delete p.askingPrice;
+  delete p.minPrice;
+  delete p.negotiationFailed;
+  state.cash -= finalPrice;
   state.roster.push(p);
-  state.transferList.splice(idx, 1);
   saveGame();
-  showToast(`${p.name} (OVR ${p.ovr}) liittyi seuraan!`);
-  renderTransferMarket();
+  activeNegotiation = null;
+  showToast(`Sopimus valmis! ${p.name} siirtyi hintaan ${fmtMoney(finalPrice)}.`);
+  openView('transferMarket');
   renderDashboard();
 }
+
+function acceptAskingPrice() {
+  if (!activeNegotiation) return;
+  if (state.cash < activeNegotiation.askingPrice) return showToast('Kassa ei riitä!');
+  completeTransfer(activeNegotiation.playerId, activeNegotiation.askingPrice);
+}
+
+function submitOffer() {
+  const neg = activeNegotiation;
+  if (!neg || neg.status !== 'ACTIVE') return;
+  if (state.cash < neg.offer) return showToast('Kassa ei riitä tähän tarjoukseen!');
+
+  const p = state.transferList.find(x => x.id === neg.playerId);
+  const offer = neg.offer;
+
+  // 1) Offer meets or beats asking price -> instant deal
+  if (offer >= neg.askingPrice) {
+    completeTransfer(neg.playerId, offer);
+    return;
+  }
+
+  // 2) Offer is at or above hidden minimum price
+  if (offer >= neg.minPrice) {
+    const closeness = (offer - neg.minPrice) / Math.max(1, neg.askingPrice - neg.minPrice);
+    if (closeness >= 0.55 || Math.random() < 0.45) {
+      completeTransfer(neg.playerId, offer);
+      return;
+    } else {
+      // Counter-offer closer to player's offer
+      neg.askingPrice = roundTo5k((offer + neg.askingPrice) / 2);
+      neg.patience = Math.max(1, neg.patience - 1);
+      neg.message = `"Olemme jo hyvin lähellä! Jos nostat tarjouksen summaan ${fmtMoney(neg.askingPrice)}, kättelemme heti."`;
+      renderNegotiation();
+      return;
+    }
+  }
+
+  // 3) Offer is below hidden minimum price
+  const insult = offer < neg.minPrice * 0.72;
+  neg.patience -= insult ? 2 : 1;
+
+  if (neg.patience <= 0) {
+    neg.patience = 0;
+    neg.status = 'FAILED';
+    if (p) p.negotiationFailed = true;
+    neg.message = insult
+      ? `"Tuo tarjous on loukkaus! Neuvottelut on päättyneet, älkää soittako enää."`
+      : `"Emme pääse yhteisymmärrykseen hinnasta. ${p ? p.name : 'Pelaaja'} jää meille."`;
+    saveGame();
+    renderNegotiation();
+    return;
+  }
+
+  // Small concession from selling club
+  const nextAsk = roundTo5k(Math.max(neg.minPrice, neg.askingPrice - (neg.askingPrice - neg.minPrice) * 0.35));
+  neg.askingPrice = nextAsk;
+  neg.message = insult
+    ? `"Oletteko tosissanne? Tuolla summalla emme edes vastaa puhelimeen. Minimimme on lähempänä summaa ${fmtMoney(neg.askingPrice)}."`
+    : `"Tarjous on liian matala. Voimme tulla hieman vastaan ja pudottaa pyynnön summaan ${fmtMoney(neg.askingPrice)}."`;
+  renderNegotiation();
+}
+
+/* ================= OTHER VIEWS ================= */
 
 function renderManager() {
   const c = state.coach;
@@ -1767,6 +2021,7 @@ function startLiveMatch(homeTeam, awayTeam, matchRef, mode) {
     logs: [`Ottelu alkaa! ${homeTeam.name} isännöi joukkuetta ${awayTeam.name}.`],
     finished: false
   };
+  currentView = 'match';
   renderMatchModal();
 }
 
