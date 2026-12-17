@@ -466,6 +466,26 @@
     margin-right: 5px;
   }
 
+  .pos-depth-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-top: 8px;
+  }
+
+  .pos-depth-pill {
+    background: #141618;
+    border: 1px solid #262a2e;
+    border-radius: 6px;
+    padding: 5px 2px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .pos-depth-pill.ok { border-color: rgba(20, 201, 71, 0.35); color: var(--green); }
+  .pos-depth-pill.warn { border-color: rgba(229, 32, 32, 0.7); color: #ff6b6b; background: rgba(229, 32, 32, 0.12); }
+
   .ovr-badge {
     background: var(--green);
     color: #fff;
@@ -872,6 +892,7 @@
 
 <script>
 const SAVE_KEY = 'bc_haaga_chairman_v3';
+const MIN_PER_POSITION = 2;
 
 const TIERS = [
   {
@@ -1017,7 +1038,20 @@ function showToast(msg) {
   el.textContent = msg;
   el.style.display = 'block';
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2600);
+  window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+}
+
+function getPositionCounts() {
+  const counts = { PG: 0, SG: 0, SF: 0, PF: 0, C: 0 };
+  state.roster.forEach(p => {
+    if (counts[p.pos] !== undefined) counts[p.pos]++;
+  });
+  return counts;
+}
+
+function getMissingPositions() {
+  const counts = getPositionCounts();
+  return POSITIONS.filter(pos => counts[pos] < MIN_PER_POSITION);
 }
 
 function emptyStats() {
@@ -1027,7 +1061,6 @@ function emptyStats() {
 function generatePhysicals(pos) {
   const prof = POS_PROFILES[pos] || POS_PROFILES.SF;
   const height = rand(prof.hMin, prof.hMax);
-  // Paino korreloi kevyesti pituuden kanssa pelipaikan sisällä
   const ratio = (height - prof.hMin) / Math.max(1, prof.hMax - prof.hMin);
   const baseWeight = prof.wMin + ratio * (prof.wMax - prof.wMin);
   const weight = Math.round(Math.max(prof.wMin, Math.min(prof.wMax, baseWeight + rand(-4, 4))));
@@ -1174,7 +1207,7 @@ function createNewGame(clubName = 'BC HAAGA') {
         id: 'welcome',
         week: 1,
         title: 'Tervetuloa puheenjohtajaksi!',
-        body: `Olet ottanut ${clubName} -seuran johtoon FIBA Europe Cupissa. Valitse ensin sponsori, neuvottele vahvistuksista ja tavoittele nousua Euroliigaan!`,
+        body: `Olet ottanut ${clubName} -seuran johtoon FIBA Europe Cupissa. Muista pitää joukkueessa vähintään 2 pelaajaa jokaisella pelipaikalla!`,
         read: false
       }
     ],
@@ -1376,22 +1409,36 @@ function openView(view) {
 function renderFirstTeam() {
   const sorted = [...state.roster].sort((a, b) => b.ovr - a.ovr);
   const totalWages = sorted.reduce((s, p) => s + p.salary, 0);
+  const posCounts = getPositionCounts();
+
+  const depthHtml = POSITIONS.map(pos => {
+    const cnt = posCounts[pos];
+    const ok = cnt >= MIN_PER_POSITION;
+    return `<div class="pos-depth-pill ${ok ? 'ok' : 'warn'}">${pos}: ${cnt}</div>`;
+  }).join('');
+
   let html = `
-    <div class="panel row-between">
-      <div>
-        <div class="small">Joukkueen kokonaisarvo</div>
-        <div style="font-size:18px;font-weight:800;">OVR ${getTeamOvr()}</div>
+    <div class="panel">
+      <div class="row-between">
+        <div>
+          <div class="small">Joukkueen kokonaisarvo</div>
+          <div style="font-size:18px;font-weight:800;">OVR ${getTeamOvr()}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="small">Viikkopalkat (${sorted.length} pelaajaa)</div>
+          <div style="font-size:15px;font-weight:700;color:var(--amber);">${fmtMoney(totalWages)} / vk</div>
+        </div>
       </div>
-      <div style="text-align:right;">
-        <div class="small">Viikkopalkat (${sorted.length} pelaajaa)</div>
-        <div style="font-size:15px;font-weight:700;color:var(--amber);">${fmtMoney(totalWages)} / vk</div>
-      </div>
+      <div class="pos-depth-strip">${depthHtml}</div>
+      <div class="small" style="margin-top:6px;">Vähintään ${MIN_PER_POSITION} pelaajaa per pelipaikka vaaditaan.</div>
     </div>
     <div class="small" style="margin:0 0 8px 2px;">Napauta pelaajaa nähdäksesi mitat sekä kausi- ja uratilastot.</div>
   `;
+
   sorted.forEach(p => {
     ensurePlayerData(p);
     const st = p.stats;
+    const canSell = posCounts[p.pos] > MIN_PER_POSITION;
     html += `
       <div class="list-item clickable" onclick="openPlayerProfile('${p.id}')">
         <div style="min-width:0;">
@@ -1403,7 +1450,7 @@ function renderFirstTeam() {
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <div class="ovr-badge">${p.ovr}</div>
-          <button class="btn btn-danger" onclick="event.stopPropagation(); sellPlayer('${p.id}')" ${state.roster.length <= 7 ? 'disabled' : ''}>Myy</button>
+          <button class="btn btn-danger" onclick="event.stopPropagation(); sellPlayer('${p.id}')" ${!canSell ? 'disabled' : ''}>Myy</button>
         </div>
       </div>
     `;
@@ -1467,10 +1514,13 @@ function openPlayerProfile(id) {
 }
 
 function sellPlayer(id) {
-  if (state.roster.length <= 7) return showToast('Vähintään 7 pelaajaa vaaditaan!');
   const idx = state.roster.findIndex(p => p.id === id);
   if (idx === -1) return;
   const p = state.roster[idx];
+  const posCounts = getPositionCounts();
+  if (posCounts[p.pos] <= MIN_PER_POSITION) {
+    return showToast(`Pelipaikalla ${p.pos} pitää olla vähintään ${MIN_PER_POSITION} pelaajaa!`);
+  }
   const fee = Math.round(p.value * 0.85);
   state.roster.splice(idx, 1);
   state.cash += fee;
@@ -2325,6 +2375,13 @@ function handleContinue() {
     return;
   }
 
+  const missing = getMissingPositions();
+  if (missing.length > 0) {
+    showToast(`Jokaisella pelipaikalla pitää olla väh. ${MIN_PER_POSITION} pelaajaa! Puuttuu: ${missing.join(', ')}`);
+    openView('firstTeam');
+    return;
+  }
+
   if (state.phase === 'REGULAR') {
     const round = state.league.schedule[state.week - 1];
     const myMatch = round.find(m => m.home === 'PLAYER' || m.away === 'PLAYER');
@@ -2405,7 +2462,7 @@ function distributeQuarterStats(m, myPts) {
       chosen.fgm++;
       chosen.fga++;
     } else {
-      pts = 1; // Vapaaheitto
+      pts = 1;
     }
     chosen.pts += pts;
     qPts[chosen.id] += pts;
@@ -2413,7 +2470,6 @@ function distributeQuarterStats(m, myPts) {
     if (qPts[chosen.id] > qPts[topQPlayer.id]) topQPlayer = chosen;
   }
 
-  // Pelipaikkakohtaiset ohiheitot, levypallot, syötöt, riistot ja torjunnat
   players.forEach(p => {
     const prof = POS_PROFILES[p.pos] || POS_PROFILES.SF;
 
