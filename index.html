@@ -752,7 +752,7 @@
         <div class="card card-first-team" onclick="openView('firstTeam')">
           <div class="stars-pill" id="teamStars">★★★☆☆</div>
           <div class="card-label">Edustusjoukkue</div>
-          <div class="ovr-sub" id="teamOvrText">OVR 68 • 10 pel.</div>
+          <div class="ovr-sub" id="teamOvrText">OVR 60 • 10 pel.</div>
         </div>
 
         <div class="card" onclick="openView('transferMarket')">
@@ -911,7 +911,7 @@ const YOUTH_TRYOUT_COST = 150000;
 
 /* Akatemiatasokohtainen todennäköisyys >90 potentiaalille (Taso 5 = tasan 1/8 = 12,5 %) */
 const WONDERKID_CHANCE = { 1: 0, 2: 0.02, 3: 0.04, 4: 0.07, 5: 1 / 8 };
-const NORMAL_POT_CAP = { 1: 82, 2: 85, 3: 87, 4: 89, 5: 90 };
+const NORMAL_POT_CAP = { 1: 76, 2: 80, 3: 83, 4: 87, 5: 90 };
 
 const TIERS = [
   {
@@ -920,7 +920,7 @@ const TIERS = [
     short: 'FIBA Europe Cup',
     tvBonus: 35000,
     prizeChamp: 450000,
-    baseRating: 66,
+    baseRating: 58,
     opponents: [
       'Kataja Basket', 'BC Kalev/Cramo', 'BK Ventspils', 'Anwil Włocławek',
       'Södertälje BBK', 'Bakken Bears', 'Niners Chemnitz', 'Cholet Basket',
@@ -933,7 +933,7 @@ const TIERS = [
     short: 'EuroCup',
     tvBonus: 95000,
     prizeChamp: 1200000,
-    baseRating: 76,
+    baseRating: 68,
     opponents: [
       'Joventut Badalona', 'Gran Canaria', 'Ratiopharm Ulm', 'JL Bourg',
       'Hapoel Tel Aviv', 'Beşiktaş Emlakjet', 'Umana Reyer Venezia', 'Budućnost VOLI',
@@ -946,7 +946,7 @@ const TIERS = [
     short: 'Euroliiga',
     tvBonus: 240000,
     prizeChamp: 3500000,
-    baseRating: 86,
+    baseRating: 78,
     opponents: [
       'Real Madrid', 'FC Barcelona', 'Panathinaikos', 'Olympiacos',
       'Fenerbahçe Beko', 'Anadolu Efes', 'AS Monaco', 'Virtus Bologna',
@@ -1086,18 +1086,18 @@ function generatePhysicals(pos) {
 }
 
 function calcPlayerSalary(ovr, isYouthRookie = false) {
-  const base = Math.round(Math.pow(Math.max(1, ovr - 52), 2.15) * 28);
+  const base = Math.round(Math.pow(Math.max(1, ovr - 44), 2.15) * 28);
   return isYouthRookie ? Math.max(1200, Math.round(base * 0.55)) : Math.max(1500, base);
 }
 
-/* Markkina-arvo: akatemiassa olevien pelaajien arvo on huomattavasti matalampi (40%) */
+/* Markkina-arvo: akatemiassa olevien pelaajien arvo on erittäin matala (15 %) */
 function calcPlayerValue(ovr, pot, age, isAcademy = false) {
-  const base = Math.pow(Math.max(1, ovr - 54), 3.1) * 115;
-  const potBonus = (age <= 22 && pot > ovr) ? (pot - ovr) * (isAcademy ? 1200 : 3500) : 0;
+  const base = Math.pow(Math.max(1, ovr - 46), 3.1) * 115;
+  const potBonus = (age <= 22 && pot > ovr) ? (pot - ovr) * (isAcademy ? 350 : 3500) : 0;
   const ageMult = age <= 23 ? 1.2 : age <= 28 ? 1.0 : age <= 31 ? 0.72 : 0.45;
   const raw = (base + potBonus) * ageMult;
   if (isAcademy) {
-    return roundTo5k(Math.max(10000, raw * 0.4));
+    return roundTo5k(Math.max(5000, raw * 0.15));
   }
   return roundTo5k(Math.max(15000, raw));
 }
@@ -1147,8 +1147,8 @@ function createPlayer(minOvr, maxOvr, ageMin = 19, ageMax = 32, forcedPos = null
 /* Maksimitasolla (5) 1/8 (12,5 %) todennäköisyydellä potentiaali yli 90 (91–97), muilla max 90 */
 function createYouthProspect(youthLevel, tierId) {
   const lvl = Math.max(1, Math.min(5, youthLevel));
-  const minOvr = 56 + lvl * 2 + tierId * 3;
-  const maxOvr = 61 + lvl * 2 + tierId * 3;
+  const minOvr = 48 + lvl * 2 + tierId * 3;
+  const maxOvr = 53 + lvl * 2 + tierId * 3;
   const ovr = rand(minOvr, maxOvr);
   const age = rand(17, 19);
 
@@ -1241,8 +1241,8 @@ function buildLeague(tierId, clubName) {
 function createNewGame(clubName = 'BC HAAGA') {
   const roster = [];
   POSITIONS.forEach(p => {
-    roster.push(createPlayer(65, 71, 21, 29, p));
-    roster.push(createPlayer(61, 67, 19, 27, p));
+    roster.push(createPlayer(57, 63, 21, 29, p));
+    roster.push(createPlayer(53, 59, 19, 27, p));
   });
 
   const youth = [
@@ -1255,7 +1255,7 @@ function createNewGame(clubName = 'BC HAAGA') {
 
   return {
     clubName,
-    economyV4: true,
+    economyV5: true,
     season: 2026,
     tier: 0,
     week: 1,
@@ -1327,7 +1327,7 @@ function generateTransferList(tierId, scoutLvl) {
 }
 
 function getTeamOvr() {
-  if (!state.roster.length) return 50;
+  if (!state.roster.length) return 45;
   const sorted = [...state.roster].sort((a, b) => b.ovr - a.ovr);
   const top8 = sorted.slice(0, Math.min(8, sorted.length));
   const avgOvr = top8.reduce((acc, p) => acc + p.ovr, 0) / top8.length;
@@ -1369,18 +1369,28 @@ function loadGame() {
       state.transferList.forEach(ensurePlayerData);
       if (!state.history.seasonLog) state.history.seasonLog = [];
 
-      if (!state.economyV4) {
-        state.roster.forEach(p => { p.value = calcPlayerValue(p.ovr, p.pot, p.age, false); });
+      if (!state.economyV5) {
+        state.roster.forEach(p => {
+          p.ovr = Math.max(45, p.ovr - 8);
+          p.salary = calcPlayerSalary(p.ovr, !!p.isHomegrown && p.age <= 22);
+          p.value = calcPlayerValue(p.ovr, p.pot, p.age, false);
+        });
         state.youth.forEach(p => {
+          p.ovr = Math.max(45, p.ovr - 8);
           p.salary = calcPlayerSalary(p.ovr, true);
           p.value = calcPlayerValue(p.ovr, p.pot, p.age, true);
         });
         state.transferList.forEach(p => {
+          p.ovr = Math.max(45, p.ovr - 8);
+          p.salary = calcPlayerSalary(p.ovr, false);
           p.value = calcPlayerValue(p.ovr, p.pot, p.age, false);
           p.askingPrice = roundTo5k(p.value * (1.08 + Math.random() * 0.22));
           p.minPrice = roundTo5k(p.value * (0.82 + Math.random() * 0.16));
         });
-        state.economyV4 = true;
+        state.league.teams.forEach(t => {
+          if (t.id !== 'PLAYER') t.rating = Math.max(48, t.rating - 8);
+        });
+        state.economyV5 = true;
         saveGame();
       }
       return;
@@ -1411,7 +1421,7 @@ function renderDashboard() {
   }
 
   const ovr = getTeamOvr();
-  const starsCount = Math.max(1, Math.min(5, Math.round((ovr - 54) / 7.5)));
+  const starsCount = Math.max(1, Math.min(5, Math.round((ovr - 46) / 7.5)));
   document.getElementById('teamStars').textContent = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
   document.getElementById('teamOvrText').textContent = `OVR ${ovr} • ${state.roster.length} pel.`;
 
@@ -2597,13 +2607,13 @@ function distributeQuarterStats(m, myPts) {
   while (remaining > 0) {
     const totalW = players.reduce((s, p) => {
       const prof = POS_PROFILES[p.pos] || POS_PROFILES.SF;
-      return s + Math.pow(Math.max(1, p.ovr - 50), 1.6) * prof.scoreWeight;
+      return s + Math.pow(Math.max(1, p.ovr - 42), 1.6) * prof.scoreWeight;
     }, 0);
     let r = Math.random() * totalW;
     let chosen = players[0];
     for (const p of players) {
       const prof = POS_PROFILES[p.pos] || POS_PROFILES.SF;
-      r -= Math.pow(Math.max(1, p.ovr - 50), 1.6) * prof.scoreWeight;
+      r -= Math.pow(Math.max(1, p.ovr - 42), 1.6) * prof.scoreWeight;
       if (r <= 0) { chosen = p; break; }
     }
 
@@ -2897,7 +2907,7 @@ function startNewSeason() {
     p.age++;
     p.stats = emptyStats();
     if (p.age <= 24 && p.ovr < p.pot) p.ovr += rand(1, 2);
-    else if (p.age >= 32) p.ovr = Math.max(55, p.ovr - rand(1, 2));
+    else if (p.age >= 32) p.ovr = Math.max(45, p.ovr - rand(1, 2));
     p.salary = calcPlayerSalary(p.ovr, !!p.isHomegrown && p.age <= 22);
     p.value = calcPlayerValue(p.ovr, p.pot, p.age, false);
   });
