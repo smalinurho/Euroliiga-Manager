@@ -466,6 +466,19 @@
     margin-right: 5px;
   }
 
+  .wonderkid-badge {
+    display: inline-block;
+    background: rgba(245, 158, 11, 0.18);
+    color: var(--amber);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    font-weight: 800;
+    font-size: 9.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
   .pos-depth-strip {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -896,6 +909,10 @@ const SAVE_KEY = 'bc_haaga_chairman_v3';
 const MIN_PER_POSITION = 2;
 const YOUTH_TRYOUT_COST = 150000;
 
+/* Akatemiatasokohtainen todennäköisyys >90 potentiaalille (Taso 5 = tasan 1/8 = 12,5 %) */
+const WONDERKID_CHANCE = { 1: 0, 2: 0.02, 3: 0.04, 4: 0.07, 5: 1 / 8 };
+const NORMAL_POT_CAP = { 1: 82, 2: 85, 3: 87, 4: 89, 5: 90 };
+
 const TIERS = [
   {
     id: 0,
@@ -1127,12 +1144,25 @@ function createPlayer(minOvr, maxOvr, ageMin = 19, ageMax = 32, forcedPos = null
   return p;
 }
 
+/* Maksimitasolla (5) 1/8 (12,5 %) todennäköisyydellä potentiaali yli 90 (91–97), muilla max 90 */
 function createYouthProspect(youthLevel, tierId) {
-  const minOvr = 56 + youthLevel * 3 + tierId * 3;
-  const maxOvr = 62 + youthLevel * 3 + tierId * 4;
+  const lvl = Math.max(1, Math.min(5, youthLevel));
+  const minOvr = 56 + lvl * 2 + tierId * 3;
+  const maxOvr = 61 + lvl * 2 + tierId * 3;
   const ovr = rand(minOvr, maxOvr);
   const age = rand(17, 19);
-  const pot = Math.min(96, ovr + rand(9, 17) + youthLevel);
+
+  const wkChance = WONDERKID_CHANCE[lvl] || 0;
+  let pot;
+  if (Math.random() < wkChance) {
+    pot = rand(91, 97);
+  } else {
+    const cap = NORMAL_POT_CAP[lvl] || 90;
+    const rawPot = ovr + rand(7, 15);
+    pot = Math.max(ovr + 3, Math.min(cap, rawPot));
+    if (pot > 90) pot = 90;
+  }
+
   const pos = pick(POSITIONS);
   const salary = calcPlayerSalary(ovr, true);
   const value = calcPlayerValue(ovr, pot, age, true);
@@ -1253,7 +1283,7 @@ function createNewGame(clubName = 'BC HAAGA') {
         id: 'welcome',
         week: 1,
         title: 'Tervetuloa puheenjohtajaksi!',
-        body: `Olet ottanut ${clubName} -seuran johtoon FIBA Europe Cupissa. Muista pitää joukkueessa vähintään 2 pelaajaa jokaisella pelipaikalla ja hyödynnä Junioriakatemiaa!`,
+        body: `Olet ottanut ${clubName} -seuran johtoon FIBA Europe Cupissa. Muista pitää joukkueessa vähintään 2 pelaajaa jokaisella pelipaikalla ja kehitä Junioriakatemiaa huippulupausten löytämiseksi!`,
         read: false
       }
     ],
@@ -1844,12 +1874,16 @@ function submitOffer() {
 function renderYouthTeam() {
   const upgradeCost = state.youthLevel * 300000;
   const devChance = Math.round((0.18 + state.youthLevel * 0.08) * 100);
+  const wkChancePct = ((WONDERKID_CHANCE[state.youthLevel] || 0) * 100).toFixed(1).replace('.0', '').replace('.', ',');
+  const wkLabel = state.youthLevel === 5 ? '12,5 % (1/8)' : `${wkChancePct} %`;
+
   let html = `
     <div class="panel">
       <div class="row-between" style="margin-bottom:8px;">
         <div>
           <div style="font-weight:800;">Akatemian taso: ${state.youthLevel} / 5</div>
-          <div class="small">Kehitystodennäköisyys joka viikko: <strong style="color:var(--green);">${devChance}% (+1 OVR)</strong></div>
+          <div class="small">Viikkokehitys: <strong style="color:var(--green);">${devChance}% (+1 OVR)</strong></div>
+          <div class="small">Huippulupaus (Pot &gt; 90): <strong style="color:var(--amber);">${wkLabel}</strong></div>
         </div>
         <button class="btn" onclick="upgradeFacility('youthLevel', ${upgradeCost})" ${(state.youthLevel >= 5 || state.cash < upgradeCost) ? 'disabled' : ''}>
           ${state.youthLevel >= 5 ? 'MAX' : fmtMoney(upgradeCost)}
@@ -1870,11 +1904,15 @@ function renderYouthTeam() {
   [...state.youth].sort((a, b) => b.pot - a.pot).forEach(p => {
     ensurePlayerData(p);
     const sellPrice = roundTo5k(p.value * 0.9);
+    const isWonderkid = p.pot > 90;
     html += `
-      <div class="list-item">
+      <div class="list-item" style="${isWonderkid ? 'border:1px solid rgba(245,158,11,0.45);' : ''}">
         <div style="min-width:0;">
-          <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
-          <div class="small">${p.height} cm • ${p.weight} kg • Ikä ${p.age} • Pot <strong style="color:var(--amber);">${p.pot}</strong></div>
+          <div>
+            <span class="pos-badge">${p.pos}</span><strong>${p.name}</strong>
+            ${isWonderkid ? '<span class="wonderkid-badge">★ Huippulupaus</span>' : ''}
+          </div>
+          <div class="small">${p.height} cm • ${p.weight} kg • Ikä ${p.age} • Pot <strong style="color:${isWonderkid ? 'var(--amber)' : '#fff'};">${p.pot}</strong></div>
           <div class="small">Arvo <strong style="color:var(--green);">${fmtMoney(p.value)}</strong> • Palkka ${fmtMoney(p.salary)}/vk</div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;">
@@ -1897,7 +1935,8 @@ function runYouthTryout() {
   const prospect = createYouthProspect(state.youthLevel, state.tier);
   state.youth.push(prospect);
   saveGame();
-  showToast(`Uusi lupaus löytyi: ${prospect.name} (OVR ${prospect.ovr}, Pot ${prospect.pot})!`);
+  const tag = prospect.pot > 90 ? '⭐ HUIPPULUPAUS! ' : '';
+  showToast(`${tag}${prospect.name} (OVR ${prospect.ovr}, Pot ${prospect.pot}) liittyi akatemiaan!`);
   renderYouthTeam();
   renderDashboard();
 }
