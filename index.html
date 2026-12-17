@@ -755,6 +755,7 @@
         </div>
 
         <div class="card" onclick="openView('youthTeam')">
+          <div class="badge-count" id="youthBadge" style="background:var(--green);display:none;">0</div>
           <div class="card-icon">
             <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
           </div>
@@ -953,7 +954,6 @@ const LAST_NAMES = [
 const POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C'];
 const COACH_STYLES = ['Tempo & Kolmoset', 'Kova Puolustus', 'Tasapainoinen', 'Korinaluspeli'];
 
-/* Pelipaikkakohtaiset fyysiset mitat ja tilastoprofiilit */
 const POS_PROFILES = {
   PG: {
     hMin: 181, hMax: 195, wMin: 78, wMax: 92,
@@ -1001,9 +1001,9 @@ let state = null;
 let activeMatch = null;
 let activeNegotiation = null;
 let currentView = null;
-let statsTab = 'club';      // club | players | seasons
-let playerSort = 'pts';     // pts | reb | ast | pir | tpPct
-let matchTab = 'log';       // log | box
+let statsTab = 'club';
+let playerSort = 'pts';
+let matchTab = 'log';
 
 function rand(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -1067,6 +1067,19 @@ function generatePhysicals(pos) {
   return { height, weight };
 }
 
+function calcPlayerSalary(ovr, isYouthRookie = false) {
+  const base = Math.round(Math.pow(Math.max(1, ovr - 52), 2.15) * 28);
+  return isYouthRookie ? Math.max(1200, Math.round(base * 0.55)) : Math.max(1500, base);
+}
+
+/* Jyrkkä markkina-arvokäyrä: huonommat pelaajat halpoja (15k-150k), tähdet miljoonia */
+function calcPlayerValue(ovr, pot, age) {
+  const base = Math.pow(Math.max(1, ovr - 54), 3.1) * 115;
+  const potBonus = (age <= 22 && pot > ovr) ? (pot - ovr) * 3500 : 0;
+  const ageMult = age <= 23 ? 1.2 : age <= 28 ? 1.0 : age <= 31 ? 0.72 : 0.45;
+  return roundTo5k(Math.max(15000, (base + potBonus) * ageMult));
+}
+
 function ensurePlayerData(p) {
   if (!p.stats) p.stats = emptyStats();
   if (!p.career) p.career = emptyStats();
@@ -1078,17 +1091,13 @@ function ensurePlayerData(p) {
   return p;
 }
 
-function calcPlayerValue(salary, age) {
-  return roundTo5k(salary * (age < 25 ? 72 : 45));
-}
-
 function createPlayer(minOvr, maxOvr, ageMin = 19, ageMax = 32, forcedPos = null, withClub = false) {
   const ovr = rand(minOvr, maxOvr);
   const age = rand(ageMin, ageMax);
   const pot = Math.min(99, ovr + (age < 23 ? rand(4, 14) : rand(0, 3)));
   const pos = forcedPos || pick(POSITIONS);
-  const salary = Math.round(Math.pow(Math.max(1, ovr - 52), 2.15) * 28);
-  const value = calcPlayerValue(salary, age);
+  const salary = calcPlayerSalary(ovr, false);
+  const value = calcPlayerValue(ovr, pot, age);
   const { height, weight } = generatePhysicals(pos);
   const p = {
     id: Math.random().toString(36).slice(2, 9),
@@ -1111,6 +1120,34 @@ function createPlayer(minOvr, maxOvr, ageMin = 19, ageMax = 32, forcedPos = null
     p.negotiationFailed = false;
   }
   return p;
+}
+
+/* Akatemian lupaukset: skaalautuvat akatemian tason ja sarjatason mukaan, korkea potentiaali & edullinen palkka */
+function createYouthProspect(youthLevel, tierId) {
+  const minOvr = 56 + youthLevel * 3 + tierId * 3;
+  const maxOvr = 62 + youthLevel * 3 + tierId * 4;
+  const ovr = rand(minOvr, maxOvr);
+  const age = rand(17, 19);
+  const pot = Math.min(96, ovr + rand(9, 17) + youthLevel);
+  const pos = pick(POSITIONS);
+  const salary = calcPlayerSalary(ovr, true);
+  const value = calcPlayerValue(ovr, pot, age);
+  const { height, weight } = generatePhysicals(pos);
+  return {
+    id: Math.random().toString(36).slice(2, 9),
+    name: `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`,
+    pos,
+    age,
+    height,
+    weight,
+    ovr,
+    pot,
+    salary,
+    value,
+    isHomegrown: true,
+    stats: emptyStats(),
+    career: emptyStats()
+  };
 }
 
 function createCoach(minRating, maxRating) {
@@ -1175,16 +1212,16 @@ function createNewGame(clubName = 'BC HAAGA') {
   });
 
   const youth = [
-    createPlayer(54, 61, 17, 19),
-    createPlayer(53, 60, 17, 19),
-    createPlayer(52, 59, 17, 19)
+    createYouthProspect(1, 0),
+    createYouthProspect(1, 0),
+    createYouthProspect(1, 0)
   ];
 
   const league = buildLeague(0, clubName);
 
   return {
     clubName,
-    economyV2: true,
+    economyV3: true,
     season: 2026,
     tier: 0,
     week: 1,
@@ -1212,7 +1249,7 @@ function createNewGame(clubName = 'BC HAAGA') {
         id: 'welcome',
         week: 1,
         title: 'Tervetuloa puheenjohtajaksi!',
-        body: `Olet ottanut ${clubName} -seuran johtoon FIBA Europe Cupissa. Muista pitää joukkueessa vähintään 2 pelaajaa jokaisella pelipaikalla!`,
+        body: `Olet ottanut ${clubName} -seuran johtoon FIBA Europe Cupissa. Muista pitää joukkueessa vähintään 2 pelaajaa jokaisella pelipaikalla ja hyödynnä Junioriakatemiaa!`,
         read: false
       }
     ],
@@ -1298,21 +1335,18 @@ function loadGame() {
       state.transferList.forEach(ensurePlayerData);
       if (!state.history.seasonLog) state.history.seasonLog = [];
 
-      // Päivitä vanha tallennus uusiin sponsori- ja markkina-arvotasojen kertoimiin
-      if (!state.economyV2) {
-        state.roster.forEach(p => { p.value = calcPlayerValue(p.salary, p.age); });
-        state.youth.forEach(p => { p.value = calcPlayerValue(p.salary, p.age); });
+      if (!state.economyV3) {
+        state.roster.forEach(p => { p.value = calcPlayerValue(p.ovr, p.pot, p.age); });
+        state.youth.forEach(p => {
+          p.salary = calcPlayerSalary(p.ovr, true);
+          p.value = calcPlayerValue(p.ovr, p.pot, p.age);
+        });
         state.transferList.forEach(p => {
-          p.value = calcPlayerValue(p.salary, p.age);
+          p.value = calcPlayerValue(p.ovr, p.pot, p.age);
           p.askingPrice = roundTo5k(p.value * (1.08 + Math.random() * 0.22));
           p.minPrice = roundTo5k(p.value * (0.82 + Math.random() * 0.16));
         });
-        state.sponsorOffers = generateSponsors(state.tier);
-        if (state.sponsor) {
-          state.sponsor.weekly = Math.round(state.sponsor.weekly * 3.4);
-          state.sponsor.winBonus = Math.round(state.sponsor.winBonus * 3.8);
-        }
-        state.economyV2 = true;
+        state.economyV3 = true;
         saveGame();
       }
       return;
@@ -1355,6 +1389,10 @@ function renderDashboard() {
     mBadge.textContent = 'SULJETTU';
     mBadge.className = 'status-pill status-closed';
   }
+
+  const yb = document.getElementById('youthBadge');
+  yb.style.display = state.youth.length > 0 ? 'flex' : 'none';
+  yb.textContent = state.youth.length;
 
   const unread = state.inbox.filter(m => !m.read).length;
   const ib = document.getElementById('inboxBadge');
@@ -1626,6 +1664,7 @@ function renderNegotiation() {
 
   const minSlider = roundTo5k(p.value * 0.5);
   const maxSlider = roundTo5k(Math.max(neg.askingPrice * 1.1, p.value * 1.4));
+  const stepSize = p.value < 200000 ? 5000 : 25000;
   const canAffordOffer = state.cash >= neg.offer;
   const canAffordAsk = state.cash >= neg.askingPrice;
 
@@ -1681,11 +1720,11 @@ function renderNegotiation() {
       <div class="panel">
         <div class="panel-title">Sinun tarjouksesi</div>
         <div class="row-between">
-          <button class="btn btn-secondary" onclick="adjustOffer(-25000)">-25k</button>
+          <button class="btn btn-secondary" onclick="adjustOffer(-${stepSize})">-${stepSize/1000}k</button>
           <div id="offerDisplay" style="font-size:22px;font-weight:900;color:${canAffordOffer ? '#fff' : 'var(--red)'};">${fmtMoney(neg.offer)}</div>
-          <button class="btn btn-secondary" onclick="adjustOffer(25000)">+25k</button>
+          <button class="btn btn-secondary" onclick="adjustOffer(${stepSize})">+${stepSize/1000}k</button>
         </div>
-        <input type="range" class="offer-slider" min="${minSlider}" max="${maxSlider}" step="10000" value="${neg.offer}" oninput="setOfferSlider(this.value)" />
+        <input type="range" class="offer-slider" min="${minSlider}" max="${maxSlider}" step="5000" value="${neg.offer}" oninput="setOfferSlider(this.value)" />
         <div style="display:flex;gap:8px;margin-top:4px;">
           <button class="btn" style="flex:1;padding:11px;" onclick="submitOffer()" ${!canAffordOffer ? 'disabled' : ''}>
             Tee tarjous
@@ -1794,6 +1833,104 @@ function submitOffer() {
     ? `"Oletteko tosissanne? Tuolla summalla emme edes vastaa puhelimeen. Minimimme on lähempänä summaa ${fmtMoney(neg.askingPrice)}."`
     : `"Tarjous on liian matala. Voimme tulla hieman vastaan ja pudottaa pyynnön summaan ${fmtMoney(neg.askingPrice)}."`;
   renderNegotiation();
+}
+
+/* ================= YOUTH ACADEMY (USEFUL & PROFITABLE) ================= */
+
+function renderYouthTeam() {
+  const upgradeCost = state.youthLevel * 300000;
+  const devChance = Math.round((0.18 + state.youthLevel * 0.08) * 100);
+  let html = `
+    <div class="panel">
+      <div class="row-between" style="margin-bottom:8px;">
+        <div>
+          <div style="font-weight:800;">Akatemian taso: ${state.youthLevel} / 5</div>
+          <div class="small">Kehitystodennäköisyys joka viikko: <strong style="color:var(--green);">${devChance}% (+1 OVR)</strong></div>
+        </div>
+        <button class="btn" onclick="upgradeFacility('youthLevel', ${upgradeCost})" ${(state.youthLevel >= 5 || state.cash < upgradeCost) ? 'disabled' : ''}>
+          ${state.youthLevel >= 5 ? 'MAX' : fmtMoney(upgradeCost)}
+        </button>
+      </div>
+      <div class="muted" style="margin-bottom:10px;">
+        Juniorit kehittyvät automaattisesti joka viikko akatemiassa. Voit nostaa heidät edustukseen halvalla junioripalkalla tai myydä suoraan voitolla!
+      </div>
+      <button class="btn btn-secondary btn-full" onclick="runYouthTryout()" ${(state.youth.length >= 6 || state.cash < 25000) ? 'disabled' : ''}>
+        ${state.youth.length >= 6 ? 'Akatemia täynnä (6/6)' : 'Järjestä tryout-leiri (+1 lupaus, € 25k)'}
+      </button>
+    </div>
+    <div class="panel-title">Omat kasvatit (${state.youth.length} / 6)</div>
+  `;
+  if (!state.youth.length) {
+    html += `<div class="panel muted">Akatemiassa ei ole nyt pelaajia. Järjestä tryout-leiri tai odota uutta kautta.</div>`;
+  }
+  [...state.youth].sort((a, b) => b.pot - a.pot).forEach(p => {
+    ensurePlayerData(p);
+    const sellPrice = roundTo5k(p.value * 0.9);
+    html += `
+      <div class="list-item">
+        <div style="min-width:0;">
+          <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
+          <div class="small">${p.height} cm • ${p.weight} kg • Ikä ${p.age} • Pot <strong style="color:var(--amber);">${p.pot}</strong></div>
+          <div class="small">Arvo <strong style="color:var(--green);">${fmtMoney(p.value)}</strong> • Palkka ${fmtMoney(p.salary)}/vk</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;">
+          <div class="ovr-badge">${p.ovr}</div>
+          <div style="display:flex;gap:5px;">
+            <button class="btn" style="padding:6px 9px;" onclick="promoteYouth('${p.id}')" ${state.roster.length >= 14 ? 'disabled' : ''}>Nosta</button>
+            <button class="btn btn-amber" style="padding:6px 9px;" onclick="sellYouth('${p.id}')">Myy ${fmtMoney(sellPrice)}</button>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  openModal('Junioriakatemia', html);
+}
+
+function runYouthTryout() {
+  if (state.youth.length >= 6) return showToast('Akatemia on täynnä (max 6 pelaajaa).');
+  if (state.cash < 25000) return showToast('Kassa ei riitä (€ 25k).');
+  state.cash -= 25000;
+  const prospect = createYouthProspect(state.youthLevel, state.tier);
+  state.youth.push(prospect);
+  saveGame();
+  showToast(`Uusi lupaus löytyi: ${prospect.name} (OVR ${prospect.ovr}, Pot ${prospect.pot})!`);
+  renderYouthTeam();
+  renderDashboard();
+}
+
+function promoteYouth(id) {
+  if (state.roster.length >= 14) return showToast('Edustusjoukkue on täynnä (14 pelaajaa).');
+  const idx = state.youth.findIndex(p => p.id === id);
+  if (idx === -1) return;
+  const p = ensurePlayerData(state.youth.splice(idx, 1)[0]);
+  state.roster.push(p);
+  saveGame();
+  showToast(`${p.name} nostettiin edustusjoukkueeseen!`);
+  renderYouthTeam();
+  renderDashboard();
+}
+
+function sellYouth(id) {
+  const idx = state.youth.findIndex(p => p.id === id);
+  if (idx === -1) return;
+  const p = state.youth.splice(idx, 1)[0];
+  const fee = roundTo5k(p.value * 0.9);
+  state.cash += fee;
+  saveGame();
+  showToast(`Akatemiakasvatti ${p.name} myyty hintaan ${fmtMoney(fee)}!`);
+  renderYouthTeam();
+  renderDashboard();
+}
+
+function developAcademyWeekly() {
+  const chance = 0.18 + state.youthLevel * 0.08;
+  state.youth.forEach(p => {
+    if (p.ovr < p.pot && Math.random() < chance) {
+      p.ovr += 1;
+      p.salary = calcPlayerSalary(p.ovr, true);
+      p.value = calcPlayerValue(p.ovr, p.pot, p.age);
+    }
+  });
 }
 
 /* ================= EXPANDED CLUB & PLAYER STATS ================= */
@@ -1975,54 +2112,6 @@ function hireCoach(id) {
   renderDashboard();
 }
 
-function renderYouthTeam() {
-  const upgradeCost = state.youthLevel * 300000;
-  let html = `
-    <div class="panel row-between">
-      <div>
-        <div style="font-weight:800;">Akatemian taso: ${state.youthLevel} / 5</div>
-        <div class="small">Korkeampi taso tuottaa parempia nuoria lupauksia.</div>
-      </div>
-      <button class="btn" onclick="upgradeFacility('youthLevel', ${upgradeCost})" ${(state.youthLevel >= 5 || state.cash < upgradeCost) ? 'disabled' : ''}>
-        ${state.youthLevel >= 5 ? 'MAX' : fmtMoney(upgradeCost)}
-      </button>
-    </div>
-    <div class="panel-title">Omat kasvatit</div>
-  `;
-  if (!state.youth.length) {
-    html += `<div class="panel muted">Ei uusia junioreita tällä hetkellä. Uusia lupauksia nousee kauden vaihtuessa.</div>`;
-  }
-  state.youth.forEach(p => {
-    ensurePlayerData(p);
-    html += `
-      <div class="list-item">
-        <div style="min-width:0;">
-          <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
-          <div class="small">${p.height} cm • ${p.weight} kg • Ikä ${p.age} • Pot ${p.pot}</div>
-          <div class="small">Arvo ${fmtMoney(p.value)} • Palkka ${fmtMoney(p.salary)}/vk</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <div class="ovr-badge">${p.ovr}</div>
-          <button class="btn" onclick="promoteYouth('${p.id}')" ${state.roster.length >= 14 ? 'disabled' : ''}>Nosta</button>
-        </div>
-      </div>
-    `;
-  });
-  openModal('Junioriakatemia', html);
-}
-
-function promoteYouth(id) {
-  if (state.roster.length >= 14) return showToast('Edustusjoukkue on täynnä (14 pelaajaa).');
-  const idx = state.youth.findIndex(p => p.id === id);
-  if (idx === -1) return;
-  const p = ensurePlayerData(state.youth.splice(idx, 1)[0]);
-  state.roster.push(p);
-  saveGame();
-  showToast(`${p.name} nostettiin edustusjoukkueeseen!`);
-  renderYouthTeam();
-  renderDashboard();
-}
-
 function renderPlayerTraining() {
   let html = `
     <div class="panel">
@@ -2061,8 +2150,8 @@ function runTeamTraining() {
     const chance = 0.16 + state.trainingLevel * 0.06 + (p.age <= 23 ? 0.12 : 0);
     if (p.ovr < p.pot && Math.random() < chance) {
       p.ovr += 1;
-      p.salary = Math.round(Math.pow(Math.max(1, p.ovr - 52), 2.15) * 28);
-      p.value = calcPlayerValue(p.salary, p.age);
+      p.salary = calcPlayerSalary(p.ovr, !!p.isHomegrown);
+      p.value = calcPlayerValue(p.ovr, p.pot, p.age);
       improved.push(p.name);
     }
   });
@@ -2622,6 +2711,9 @@ function finishMatch(m) {
   state.lastWeekFinance = { tickets, merch, sponsor, tv, wages, upkeep, net };
   state.trainedThisWeek = false;
 
+  // Akatemian pelaajat kehittyvät viikoittain automaattisesti
+  developAcademyWeekly();
+
   if (m.mode === 'REGULAR') {
     m.matchRef.homeScore = m.homeScore;
     m.matchRef.awayScore = m.awayScore;
@@ -2763,13 +2855,21 @@ function startNewSeason() {
     p.stats = emptyStats();
     if (p.age <= 24 && p.ovr < p.pot) p.ovr += rand(1, 2);
     else if (p.age >= 32) p.ovr = Math.max(55, p.ovr - rand(1, 2));
-    p.salary = Math.round(Math.pow(Math.max(1, p.ovr - 52), 2.15) * 28);
-    p.value = calcPlayerValue(p.salary, p.age);
+    p.salary = calcPlayerSalary(p.ovr, !!p.isHomegrown && p.age <= 22);
+    p.value = calcPlayerValue(p.ovr, p.pot, p.age);
   });
 
-  state.youth = [];
-  for (let i = 0; i < 3; i++) {
-    state.youth.push(createPlayer(53 + state.youthLevel * 2, 59 + state.youthLevel * 3, 17, 19));
+  // Olemassa olevat akatemiapelaajat vanhenevat ja kehittyvät + uusia tilaa myöten
+  state.youth.forEach(p => {
+    p.age++;
+    if (p.ovr < p.pot) p.ovr = Math.min(p.pot, p.ovr + rand(1, 2));
+    p.salary = calcPlayerSalary(p.ovr, true);
+    p.value = calcPlayerValue(p.ovr, p.pot, p.age);
+  });
+  // Poistetaan yli 21-vuotiaat akatemiasta automaattisesti
+  state.youth = state.youth.filter(p => p.age <= 21);
+  while (state.youth.length < Math.min(6, 2 + state.youthLevel)) {
+    state.youth.push(createYouthProspect(state.youthLevel, state.tier));
   }
 
   state.transferList = generateTransferList(state.tier, state.scoutingLevel);
@@ -2783,7 +2883,7 @@ function startNewSeason() {
     id: 'new_' + state.season,
     week: 1,
     title: `Kausi ${state.season}/${state.season + 1} käynnistyy!`,
-    body: `Tervetuloa uuteen kauteen (${TIERS[state.tier].name}). Muista valita uusi sponsori!`,
+    body: `Tervetuloa uuteen kauteen (${TIERS[state.tier].name}). Muista valita uusi sponsori ja tarkistaa Junioriakatemian uudet lupaukset!`,
     read: false
   });
 
