@@ -932,6 +932,50 @@ const LAST_NAMES = [
 const POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C'];
 const COACH_STYLES = ['Tempo & Kolmoset', 'Kova Puolustus', 'Tasapainoinen', 'Korinaluspeli'];
 
+/* Pelipaikkakohtaiset fyysiset mitat ja tilastoprofiilit */
+const POS_PROFILES = {
+  PG: {
+    hMin: 181, hMax: 195, wMin: 78, wMax: 92,
+    scoreWeight: 1.05, threeRate: 0.44, ftRate: 0.20,
+    missFgMax: 2, miss3Prob: 0.55,
+    rebProb: 0.35, rebMin: 0, rebMax: 1,
+    astProb: 0.88, astMin: 1, astMax: 3,
+    stlProb: 0.36, blkProb: 0.03
+  },
+  SG: {
+    hMin: 190, hMax: 202, wMin: 85, wMax: 98,
+    scoreWeight: 1.18, threeRate: 0.48, ftRate: 0.18,
+    missFgMax: 2, miss3Prob: 0.60,
+    rebProb: 0.48, rebMin: 0, rebMax: 1,
+    astProb: 0.65, astMin: 0, astMax: 2,
+    stlProb: 0.30, blkProb: 0.05
+  },
+  SF: {
+    hMin: 198, hMax: 207, wMin: 92, wMax: 106,
+    scoreWeight: 1.05, threeRate: 0.34, ftRate: 0.18,
+    missFgMax: 2, miss3Prob: 0.40,
+    rebProb: 0.68, rebMin: 1, rebMax: 2,
+    astProb: 0.55, astMin: 0, astMax: 2,
+    stlProb: 0.25, blkProb: 0.12
+  },
+  PF: {
+    hMin: 203, hMax: 212, wMin: 100, wMax: 116,
+    scoreWeight: 0.96, threeRate: 0.18, ftRate: 0.18,
+    missFgMax: 1, miss3Prob: 0.22,
+    rebProb: 0.86, rebMin: 1, rebMax: 3,
+    astProb: 0.38, astMin: 0, astMax: 1,
+    stlProb: 0.14, blkProb: 0.26
+  },
+  C: {
+    hMin: 208, hMax: 222, wMin: 108, wMax: 128,
+    scoreWeight: 0.90, threeRate: 0.04, ftRate: 0.22,
+    missFgMax: 1, miss3Prob: 0.06,
+    rebProb: 0.95, rebMin: 2, rebMax: 4,
+    astProb: 0.24, astMin: 0, astMax: 1,
+    stlProb: 0.08, blkProb: 0.42
+  }
+};
+
 let state = null;
 let activeMatch = null;
 let activeNegotiation = null;
@@ -980,9 +1024,24 @@ function emptyStats() {
   return { games: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, pir: 0 };
 }
 
-function ensurePlayerStats(p) {
+function generatePhysicals(pos) {
+  const prof = POS_PROFILES[pos] || POS_PROFILES.SF;
+  const height = rand(prof.hMin, prof.hMax);
+  // Paino korreloi kevyesti pituuden kanssa pelipaikan sisällä
+  const ratio = (height - prof.hMin) / Math.max(1, prof.hMax - prof.hMin);
+  const baseWeight = prof.wMin + ratio * (prof.wMax - prof.wMin);
+  const weight = Math.round(Math.max(prof.wMin, Math.min(prof.wMax, baseWeight + rand(-4, 4))));
+  return { height, weight };
+}
+
+function ensurePlayerData(p) {
   if (!p.stats) p.stats = emptyStats();
   if (!p.career) p.career = emptyStats();
+  if (!p.height || !p.weight) {
+    const phys = generatePhysicals(p.pos);
+    p.height = phys.height;
+    p.weight = phys.weight;
+  }
   return p;
 }
 
@@ -993,11 +1052,14 @@ function createPlayer(minOvr, maxOvr, ageMin = 19, ageMax = 32, forcedPos = null
   const pos = forcedPos || pick(POSITIONS);
   const salary = Math.round(Math.pow(Math.max(1, ovr - 52), 2.15) * 28);
   const value = roundTo5k(salary * (age < 25 ? 24 : 15));
+  const { height, weight } = generatePhysicals(pos);
   const p = {
     id: Math.random().toString(36).slice(2, 9),
     name: `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`,
     pos,
     age,
+    height,
+    weight,
     ovr,
     pot,
     salary,
@@ -1193,9 +1255,9 @@ function loadGame() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       state = JSON.parse(raw);
-      state.roster.forEach(ensurePlayerStats);
-      state.youth.forEach(ensurePlayerStats);
-      state.transferList.forEach(ensurePlayerStats);
+      state.roster.forEach(ensurePlayerData);
+      state.youth.forEach(ensurePlayerData);
+      state.transferList.forEach(ensurePlayerData);
       if (!state.history.seasonLog) state.history.seasonLog = [];
       return;
     }
@@ -1325,14 +1387,15 @@ function renderFirstTeam() {
         <div style="font-size:15px;font-weight:700;color:var(--amber);">${fmtMoney(totalWages)} / vk</div>
       </div>
     </div>
-    <div class="small" style="margin:0 0 8px 2px;">Napauta pelaajaa nähdäksesi tarkat kausi- ja uratilastot.</div>
+    <div class="small" style="margin:0 0 8px 2px;">Napauta pelaajaa nähdäksesi mitat sekä kausi- ja uratilastot.</div>
   `;
   sorted.forEach(p => {
+    ensurePlayerData(p);
     const st = p.stats;
     html += `
       <div class="list-item clickable" onclick="openPlayerProfile('${p.id}')">
         <div style="min-width:0;">
-          <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong> <span class="small">(${p.age}v)</span></div>
+          <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong> <span class="small">(${p.age}v • ${p.height} cm)</span></div>
           <div class="small" style="color:#d1d5db;margin-top:2px;">
             ${avg(st.pts, st.games)} p • ${avg(st.reb, st.games)} lev • ${avg(st.ast, st.games)} syö • PIR ${avg(st.pir, st.games)}
           </div>
@@ -1351,17 +1414,25 @@ function renderFirstTeam() {
 function openPlayerProfile(id) {
   const p = state.roster.find(x => x.id === id);
   if (!p) return;
+  ensurePlayerData(p);
   currentView = 'playerProfile';
   const s = p.stats;
   const c = p.career;
   const html = `
-    <div class="panel row-between">
-      <div>
-        <div><span class="pos-badge">${p.pos}</span><strong style="font-size:17px;">${p.name}</strong></div>
-        <div class="small" style="margin-top:3px;">Ikä ${p.age} • Potentiaali ${p.pot} • Arvo ${fmtMoney(p.value)}</div>
-        <div class="small">Palkka: ${fmtMoney(p.salary)} / viikko</div>
+    <div class="panel">
+      <div class="row-between">
+        <div>
+          <div><span class="pos-badge">${p.pos}</span><strong style="font-size:17px;">${p.name}</strong></div>
+          <div class="small" style="margin-top:3px;">Ikä ${p.age} • Potentiaali ${p.pot} • Arvo ${fmtMoney(p.value)}</div>
+          <div class="small">Palkka: ${fmtMoney(p.salary)} / viikko</div>
+        </div>
+        <div class="ovr-badge" style="width:42px;height:38px;font-size:16px;">${p.ovr}</div>
       </div>
-      <div class="ovr-badge" style="width:42px;height:38px;font-size:16px;">${p.ovr}</div>
+      <div class="stat-grid" style="margin-top:10px;margin-bottom:0;">
+        <div class="stat-box"><div class="stat-val">${p.height} cm</div><div class="stat-lbl">Pituus</div></div>
+        <div class="stat-box"><div class="stat-val">${p.weight} kg</div><div class="stat-lbl">Paino</div></div>
+        <div class="stat-box"><div class="stat-val">${p.pos}</div><div class="stat-lbl">Pelipaikka</div></div>
+      </div>
     </div>
 
     <div class="panel">
@@ -1426,12 +1497,13 @@ function renderTransferMarket() {
     html += `<div class="panel muted">Siirtoikkuna on suljettu. Voit silti tarkkailla kykyjenetsijöiden löytämiä kohteita seuraavaa ikkunaa varten.</div>`;
   }
   state.transferList.forEach(p => {
+    ensurePlayerData(p);
     const failed = p.negotiationFailed;
     html += `
       <div class="list-item">
         <div style="min-width:0;">
           <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
-          <div class="small" style="color:#d1d5db;">Seura: ${p.club || 'Vapaa agentti'}</div>
+          <div class="small" style="color:#d1d5db;">Seura: ${p.club || 'Vapaa agentti'} • ${p.height} cm / ${p.weight} kg</div>
           <div class="small">Ikä ${p.age} • Pot ${p.pot} • Palkka ${fmtMoney(p.salary)}/vk</div>
           <div style="font-size:12px;font-weight:700;color:var(--green);margin-top:2px;">Arvioitu arvo: ${fmtMoney(p.value)}</div>
         </div>
@@ -1453,6 +1525,7 @@ function startNegotiation(playerId) {
   if (state.roster.length >= 14) return showToast('Kokoonpano täynnä (max 14 pelaajaa).');
   const p = state.transferList.find(x => x.id === playerId);
   if (!p || p.negotiationFailed) return;
+  ensurePlayerData(p);
 
   const asking = p.askingPrice || roundTo5k(p.value * 1.15);
   const minPrice = p.minPrice || roundTo5k(p.value * 0.9);
@@ -1498,7 +1571,8 @@ function renderNegotiation() {
         <div>
           <span class="pos-badge">${p.pos}</span><strong style="font-size:15px;">${p.name}</strong>
           <div class="small" style="margin-top:2px;">Nykyinen seura: <strong style="color:#fff;">${neg.club}</strong></div>
-          <div class="small">Ikä ${p.age} • Pot ${p.pot} • Palkka ${fmtMoney(p.salary)}/vk</div>
+          <div class="small">${p.height} cm • ${p.weight} kg • Ikä ${p.age} • Pot ${p.pot}</div>
+          <div class="small">Palkka ${fmtMoney(p.salary)}/vk</div>
         </div>
         <div class="ovr-badge" style="width:38px;height:34px;font-size:15px;">${p.ovr}</div>
       </div>
@@ -1583,7 +1657,7 @@ function completeTransfer(playerId, finalPrice) {
   delete p.askingPrice;
   delete p.minPrice;
   delete p.negotiationFailed;
-  ensurePlayerStats(p);
+  ensurePlayerData(p);
   state.cash -= finalPrice;
   state.roster.push(p);
   saveGame();
@@ -1846,11 +1920,13 @@ function renderYouthTeam() {
     html += `<div class="panel muted">Ei uusia junioreita tällä hetkellä. Uusia lupauksia nousee kauden vaihtuessa.</div>`;
   }
   state.youth.forEach(p => {
+    ensurePlayerData(p);
     html += `
       <div class="list-item">
         <div style="min-width:0;">
           <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
-          <div class="small">Ikä ${p.age} • Pot ${p.pot} • Palkka ${fmtMoney(p.salary)}/vk</div>
+          <div class="small">${p.height} cm • ${p.weight} kg • Ikä ${p.age} • Pot ${p.pot}</div>
+          <div class="small">Palkka ${fmtMoney(p.salary)}/vk</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <div class="ovr-badge">${p.ovr}</div>
@@ -1866,7 +1942,7 @@ function promoteYouth(id) {
   if (state.roster.length >= 14) return showToast('Edustusjoukkue on täynnä (14 pelaajaa).');
   const idx = state.youth.findIndex(p => p.id === id);
   if (idx === -1) return;
-  const p = ensurePlayerStats(state.youth.splice(idx, 1)[0]);
+  const p = ensurePlayerData(state.youth.splice(idx, 1)[0]);
   state.roster.push(p);
   saveGame();
   showToast(`${p.name} nostettiin edustusjoukkueeseen!`);
@@ -2241,7 +2317,7 @@ function resetGame() {
   closeModal();
 }
 
-/* ================= MATCH & BOX SCORE ENGINE ================= */
+/* ================= MATCH & POSITION-SPECIFIC BOX SCORE ENGINE ================= */
 
 function handleContinue() {
   if (state.phase === 'OFFSEASON') {
@@ -2298,36 +2374,38 @@ function distributeQuarterStats(m, myPts) {
   const players = Object.values(m.box);
   if (!players.length) return null;
 
-  // Pick scorers weighted by OVR until all points of the quarter are accounted for
   let remaining = myPts;
   let topQPlayer = players[0];
   const qPts = {};
   players.forEach(p => qPts[p.id] = 0);
 
   while (remaining > 0) {
-    // Weighted pick
-    const totalW = players.reduce((s, p) => s + Math.pow(Math.max(1, p.ovr - 50), 1.6), 0);
+    const totalW = players.reduce((s, p) => {
+      const prof = POS_PROFILES[p.pos] || POS_PROFILES.SF;
+      return s + Math.pow(Math.max(1, p.ovr - 50), 1.6) * prof.scoreWeight;
+    }, 0);
     let r = Math.random() * totalW;
     let chosen = players[0];
     for (const p of players) {
-      r -= Math.pow(Math.max(1, p.ovr - 50), 1.6);
+      const prof = POS_PROFILES[p.pos] || POS_PROFILES.SF;
+      r -= Math.pow(Math.max(1, p.ovr - 50), 1.6) * prof.scoreWeight;
       if (r <= 0) { chosen = p; break; }
     }
 
+    const prof = POS_PROFILES[chosen.pos] || POS_PROFILES.SF;
     let pts = 2;
-    const isGuard = chosen.pos === 'PG' || chosen.pos === 'SG' || chosen.pos === 'SF';
-    if (remaining >= 3 && Math.random() < (isGuard ? 0.38 : 0.16)) {
+    if (remaining >= 3 && Math.random() < prof.threeRate) {
       pts = 3;
       chosen.tpm++;
       chosen.tpa++;
       chosen.fgm++;
       chosen.fga++;
-    } else if (remaining >= 2 && Math.random() < 0.8) {
+    } else if (remaining >= 2 && Math.random() < (1 - prof.ftRate)) {
       pts = 2;
       chosen.fgm++;
       chosen.fga++;
     } else {
-      pts = 1; // Free throw
+      pts = 1; // Vapaaheitto
     }
     chosen.pts += pts;
     qPts[chosen.id] += pts;
@@ -2335,20 +2413,23 @@ function distributeQuarterStats(m, myPts) {
     if (qPts[chosen.id] > qPts[topQPlayer.id]) topQPlayer = chosen;
   }
 
-  // Add missed shots, rebounds, assists, steals, blocks and compute PIR
+  // Pelipaikkakohtaiset ohiheitot, levypallot, syötöt, riistot ja torjunnat
   players.forEach(p => {
-    const isBig = p.pos === 'PF' || p.pos === 'C';
-    const isPG = p.pos === 'PG';
-    const isGuard = p.pos === 'PG' || p.pos === 'SG';
+    const prof = POS_PROFILES[p.pos] || POS_PROFILES.SF;
 
-    const missedFg = rand(0, 2);
-    p.fga += missedFg;
-    if (isGuard && Math.random() < 0.45) p.tpa += 1;
+    const missed2 = rand(0, prof.missFgMax);
+    const missed3 = Math.random() < prof.miss3Prob ? 1 : 0;
+    p.fga += missed2 + missed3;
+    p.tpa += missed3;
 
-    p.reb += isBig ? rand(1, 3) : (Math.random() < 0.55 ? 1 : 0);
-    p.ast += isPG ? rand(1, 3) : (isGuard ? rand(0, 2) : (Math.random() < 0.35 ? 1 : 0));
-    if (Math.random() < (isGuard ? 0.25 : 0.12)) p.stl += 1;
-    if (Math.random() < (isBig ? 0.28 : 0.05)) p.blk += 1;
+    if (Math.random() < prof.rebProb) {
+      p.reb += rand(prof.rebMin, prof.rebMax);
+    }
+    if (Math.random() < prof.astProb) {
+      p.ast += rand(prof.astMin, prof.astMax);
+    }
+    if (Math.random() < prof.stlProb) p.stl += 1;
+    if (Math.random() < prof.blkProb) p.blk += 1;
 
     const missed = Math.max(0, p.fga - p.fgm);
     p.pir = p.pts + p.reb + p.ast + p.stl + p.blk - missed;
@@ -2392,7 +2473,7 @@ function commitBoxScore(m) {
   Object.values(m.box).forEach(b => {
     const p = state.roster.find(x => x.id === b.id);
     if (!p) return;
-    ensurePlayerStats(p);
+    ensurePlayerData(p);
     ['pts', 'reb', 'ast', 'stl', 'blk', 'fgm', 'fga', 'tpm', 'tpa', 'pir'].forEach(k => {
       p.stats[k] += b[k];
       p.career[k] += b[k];
