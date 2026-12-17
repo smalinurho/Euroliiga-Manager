@@ -1078,13 +1078,17 @@ function ensurePlayerData(p) {
   return p;
 }
 
+function calcPlayerValue(salary, age) {
+  return roundTo5k(salary * (age < 25 ? 72 : 45));
+}
+
 function createPlayer(minOvr, maxOvr, ageMin = 19, ageMax = 32, forcedPos = null, withClub = false) {
   const ovr = rand(minOvr, maxOvr);
   const age = rand(ageMin, ageMax);
   const pot = Math.min(99, ovr + (age < 23 ? rand(4, 14) : rand(0, 3)));
   const pos = forcedPos || pick(POSITIONS);
   const salary = Math.round(Math.pow(Math.max(1, ovr - 52), 2.15) * 28);
-  const value = roundTo5k(salary * (age < 25 ? 24 : 15));
+  const value = calcPlayerValue(salary, age);
   const { height, weight } = generatePhysicals(pos);
   const p = {
     id: Math.random().toString(36).slice(2, 9),
@@ -1180,6 +1184,7 @@ function createNewGame(clubName = 'BC HAAGA') {
 
   return {
     clubName,
+    economyV2: true,
     season: 2026,
     tier: 0,
     week: 1,
@@ -1232,11 +1237,11 @@ function createNewGame(clubName = 'BC HAAGA') {
 }
 
 function generateSponsors(tierId) {
-  const mult = tierId === 0 ? 1 : tierId === 1 ? 2.4 : 5.5;
+  const mult = tierId === 0 ? 1 : tierId === 1 ? 2.8 : 6.5;
   return [
-    { name: 'Haaga Energia', weekly: Math.round(28000 * mult), winBonus: Math.round(8000 * mult), desc: 'Varma viikkotulo' },
-    { name: 'Nordic Hoops Gear', weekly: Math.round(18000 * mult), winBonus: Math.round(22000 * mult), desc: 'Iso voittobonus' },
-    { name: 'Baltic Air', weekly: Math.round(23000 * mult), winBonus: Math.round(14000 * mult), desc: 'Tasapainoinen sopimus' }
+    { name: 'Haaga Energia', weekly: Math.round(95000 * mult), winBonus: Math.round(35000 * mult), desc: 'Varma iso viikkotulo' },
+    { name: 'Nordic Hoops Gear', weekly: Math.round(65000 * mult), winBonus: Math.round(85000 * mult), desc: 'Valtava voittobonus' },
+    { name: 'Baltic Air', weekly: Math.round(80000 * mult), winBonus: Math.round(55000 * mult), desc: 'Tasapainoinen huippusopimus' }
   ];
 }
 
@@ -1292,6 +1297,24 @@ function loadGame() {
       state.youth.forEach(ensurePlayerData);
       state.transferList.forEach(ensurePlayerData);
       if (!state.history.seasonLog) state.history.seasonLog = [];
+
+      // Päivitä vanha tallennus uusiin sponsori- ja markkina-arvotasojen kertoimiin
+      if (!state.economyV2) {
+        state.roster.forEach(p => { p.value = calcPlayerValue(p.salary, p.age); });
+        state.youth.forEach(p => { p.value = calcPlayerValue(p.salary, p.age); });
+        state.transferList.forEach(p => {
+          p.value = calcPlayerValue(p.salary, p.age);
+          p.askingPrice = roundTo5k(p.value * (1.08 + Math.random() * 0.22));
+          p.minPrice = roundTo5k(p.value * (0.82 + Math.random() * 0.16));
+        });
+        state.sponsorOffers = generateSponsors(state.tier);
+        if (state.sponsor) {
+          state.sponsor.weekly = Math.round(state.sponsor.weekly * 3.4);
+          state.sponsor.winBonus = Math.round(state.sponsor.winBonus * 3.8);
+        }
+        state.economyV2 = true;
+        saveGame();
+      }
       return;
     }
   } catch (e) {}
@@ -1446,7 +1469,7 @@ function renderFirstTeam() {
           <div class="small" style="color:#d1d5db;margin-top:2px;">
             ${avg(st.pts, st.games)} p • ${avg(st.reb, st.games)} lev • ${avg(st.ast, st.games)} syö • PIR ${avg(st.pir, st.games)}
           </div>
-          <div class="small">Pot ${p.pot} • Palkka ${fmtMoney(p.salary)}/vk</div>
+          <div class="small">Arvo ${fmtMoney(p.value)} • Palkka ${fmtMoney(p.salary)}/vk</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <div class="ovr-badge">${p.ovr}</div>
@@ -1521,7 +1544,7 @@ function sellPlayer(id) {
   if (posCounts[p.pos] <= MIN_PER_POSITION) {
     return showToast(`Pelipaikalla ${p.pos} pitää olla vähintään ${MIN_PER_POSITION} pelaajaa!`);
   }
-  const fee = Math.round(p.value * 0.85);
+  const fee = roundTo5k(p.value * 0.85);
   state.roster.splice(idx, 1);
   state.cash += fee;
   saveGame();
@@ -1555,7 +1578,7 @@ function renderTransferMarket() {
           <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
           <div class="small" style="color:#d1d5db;">Seura: ${p.club || 'Vapaa agentti'} • ${p.height} cm / ${p.weight} kg</div>
           <div class="small">Ikä ${p.age} • Pot ${p.pot} • Palkka ${fmtMoney(p.salary)}/vk</div>
-          <div style="font-size:12px;font-weight:700;color:var(--green);margin-top:2px;">Arvioitu arvo: ${fmtMoney(p.value)}</div>
+          <div style="font-size:12px;font-weight:700;color:var(--green);margin-top:2px;">Markkina-arvo: ${fmtMoney(p.value)}</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <div class="ovr-badge">${p.ovr}</div>
@@ -1658,11 +1681,11 @@ function renderNegotiation() {
       <div class="panel">
         <div class="panel-title">Sinun tarjouksesi</div>
         <div class="row-between">
-          <button class="btn btn-secondary" onclick="adjustOffer(-10000)">-10k</button>
+          <button class="btn btn-secondary" onclick="adjustOffer(-25000)">-25k</button>
           <div id="offerDisplay" style="font-size:22px;font-weight:900;color:${canAffordOffer ? '#fff' : 'var(--red)'};">${fmtMoney(neg.offer)}</div>
-          <button class="btn btn-secondary" onclick="adjustOffer(10000)">+10k</button>
+          <button class="btn btn-secondary" onclick="adjustOffer(25000)">+25k</button>
         </div>
-        <input type="range" class="offer-slider" min="${minSlider}" max="${maxSlider}" step="5000" value="${neg.offer}" oninput="setOfferSlider(this.value)" />
+        <input type="range" class="offer-slider" min="${minSlider}" max="${maxSlider}" step="10000" value="${neg.offer}" oninput="setOfferSlider(this.value)" />
         <div style="display:flex;gap:8px;margin-top:4px;">
           <button class="btn" style="flex:1;padding:11px;" onclick="submitOffer()" ${!canAffordOffer ? 'disabled' : ''}>
             Tee tarjous
@@ -1976,7 +1999,7 @@ function renderYouthTeam() {
         <div style="min-width:0;">
           <div><span class="pos-badge">${p.pos}</span><strong>${p.name}</strong></div>
           <div class="small">${p.height} cm • ${p.weight} kg • Ikä ${p.age} • Pot ${p.pot}</div>
-          <div class="small">Palkka ${fmtMoney(p.salary)}/vk</div>
+          <div class="small">Arvo ${fmtMoney(p.value)} • Palkka ${fmtMoney(p.salary)}/vk</div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <div class="ovr-badge">${p.ovr}</div>
@@ -2038,6 +2061,8 @@ function runTeamTraining() {
     const chance = 0.16 + state.trainingLevel * 0.06 + (p.age <= 23 ? 0.12 : 0);
     if (p.ovr < p.pot && Math.random() < chance) {
       p.ovr += 1;
+      p.salary = Math.round(Math.pow(Math.max(1, p.ovr - 52), 2.15) * 28);
+      p.value = calcPlayerValue(p.salary, p.age);
       improved.push(p.name);
     }
   });
@@ -2738,6 +2763,8 @@ function startNewSeason() {
     p.stats = emptyStats();
     if (p.age <= 24 && p.ovr < p.pot) p.ovr += rand(1, 2);
     else if (p.age >= 32) p.ovr = Math.max(55, p.ovr - rand(1, 2));
+    p.salary = Math.round(Math.pow(Math.max(1, p.ovr - 52), 2.15) * 28);
+    p.value = calcPlayerValue(p.salary, p.age);
   });
 
   state.youth = [];
