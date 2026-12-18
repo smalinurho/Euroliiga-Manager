@@ -832,7 +832,7 @@
         </div>
 
         <div class="card card-finances" onclick="openView('finances')">
-          <div class="finances-amount" id="cashDisplay">€ 1,20M</div>
+          <div class="finances-amount" id="cashDisplay">€ 650k</div>
           <div class="card-label">Talous</div>
         </div>
       </div>
@@ -908,6 +908,10 @@
 const SAVE_KEY = 'bc_haaga_chairman_v3';
 const MIN_PER_POSITION = 2;
 const YOUTH_TRYOUT_COST = 150000;
+const TRAINING_WEEK_COST = 25000;
+const LOAN_CHUNK = 300000;
+const MAX_DEBT = 1500000;
+const LOAN_WEEKLY_INTEREST = 0.02;
 
 /* Akatemiatasokohtainen todennäköisyys >90 potentiaalille (Taso 5 = tasan 1/8 = 12,5 %) */
 const WONDERKID_CHANCE = { 1: 0, 2: 0.02, 3: 0.04, 4: 0.07, 5: 1 / 8 };
@@ -918,8 +922,8 @@ const TIERS = [
     id: 0,
     name: 'FIBA Europe Cup',
     short: 'FIBA Europe Cup',
-    tvBonus: 35000,
-    prizeChamp: 450000,
+    tvBonus: 20000,
+    prizeChamp: 280000,
     baseRating: 58,
     opponents: [
       'Kataja Basket', 'BC Kalev/Cramo', 'BK Ventspils', 'Anwil Włocławek',
@@ -931,8 +935,8 @@ const TIERS = [
     id: 1,
     name: 'BKT EuroCup',
     short: 'EuroCup',
-    tvBonus: 95000,
-    prizeChamp: 1200000,
+    tvBonus: 55000,
+    prizeChamp: 750000,
     baseRating: 68,
     opponents: [
       'Joventut Badalona', 'Gran Canaria', 'Ratiopharm Ulm', 'JL Bourg',
@@ -944,8 +948,8 @@ const TIERS = [
     id: 2,
     name: 'Turkish Airlines EuroLeague',
     short: 'Euroliiga',
-    tvBonus: 240000,
-    prizeChamp: 3500000,
+    tvBonus: 135000,
+    prizeChamp: 2200000,
     baseRating: 78,
     opponents: [
       'Real Madrid', 'FC Barcelona', 'Panathinaikos', 'Olympiacos',
@@ -1085,12 +1089,12 @@ function generatePhysicals(pos) {
   return { height, weight };
 }
 
+/* Korkeammat palkat tekevät voitollisen tuloksen tekemisestä haastavampaa */
 function calcPlayerSalary(ovr, isYouthRookie = false) {
-  const base = Math.round(Math.pow(Math.max(1, ovr - 44), 2.15) * 28);
-  return isYouthRookie ? Math.max(1200, Math.round(base * 0.55)) : Math.max(1500, base);
+  const base = Math.round(Math.pow(Math.max(1, ovr - 44), 2.15) * 38);
+  return isYouthRookie ? Math.max(1600, Math.round(base * 0.58)) : Math.max(2200, base);
 }
 
-/* Markkina-arvo: akatemiassa olevien pelaajien arvo on erittäin matala (15 %) */
 function calcPlayerValue(ovr, pot, age, isAcademy = false) {
   const base = Math.pow(Math.max(1, ovr - 46), 3.1) * 115;
   const potBonus = (age <= 22 && pot > ovr) ? (pot - ovr) * (isAcademy ? 350 : 3500) : 0;
@@ -1191,7 +1195,7 @@ function createCoach(minRating, maxRating) {
     name: `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`,
     rating,
     style: pick(COACH_STYLES),
-    salary: Math.round((rating - 45) * 450)
+    salary: Math.round((rating - 45) * 600)
   };
 }
 
@@ -1255,14 +1259,15 @@ function createNewGame(clubName = 'BC HAAGA') {
 
   return {
     clubName,
-    economyV5: true,
+    economyV6: true,
     season: 2026,
     tier: 0,
     week: 1,
     phase: 'REGULAR',
-    cash: 1200000,
+    cash: 650000,
+    debt: 0,
     ticketPrice: 18,
-    fans: 3200,
+    fans: 2800,
     arenaLevel: 1,
     trainingLevel: 1,
     youthLevel: 1,
@@ -1283,7 +1288,7 @@ function createNewGame(clubName = 'BC HAAGA') {
         id: 'welcome',
         week: 1,
         title: 'Tervetuloa puheenjohtajaksi!',
-        body: `Olet ottanut ${clubName} -seuran johtoon FIBA Europe Cupissa. Muista pitää joukkueessa vähintään 2 pelaajaa jokaisella pelipaikalla ja kehitä Junioriakatemiaa huippulupausten löytämiseksi!`,
+        body: `Olet ottanut ${clubName} -seuran johtoon FIBA Europe Cupissa. Talous on tiukka: hallitse palkkoja tarkasti, valitse sponsori ja rakenna menestystä pitkäjänteisesti!`,
         read: false
       }
     ],
@@ -1303,16 +1308,16 @@ function createNewGame(clubName = 'BC HAAGA') {
       seasonsPlayed: 0,
       seasonLog: []
     },
-    lastWeekFinance: { tickets: 0, merch: 0, sponsor: 0, tv: 0, wages: 0, upkeep: 0, net: 0 }
+    lastWeekFinance: { tickets: 0, merch: 0, sponsor: 0, tv: 0, wages: 0, upkeep: 0, interest: 0, net: 0 }
   };
 }
 
 function generateSponsors(tierId) {
-  const mult = tierId === 0 ? 1 : tierId === 1 ? 2.8 : 6.5;
+  const mult = tierId === 0 ? 1 : tierId === 1 ? 2.1 : 4.2;
   return [
-    { name: 'Haaga Energia', weekly: Math.round(95000 * mult), winBonus: Math.round(35000 * mult), desc: 'Varma iso viikkotulo' },
-    { name: 'Nordic Hoops Gear', weekly: Math.round(65000 * mult), winBonus: Math.round(85000 * mult), desc: 'Valtava voittobonus' },
-    { name: 'Baltic Air', weekly: Math.round(80000 * mult), winBonus: Math.round(55000 * mult), desc: 'Tasapainoinen huippusopimus' }
+    { name: 'Haaga Energia', weekly: Math.round(42000 * mult), winBonus: Math.round(16000 * mult), desc: 'Varma perussopimus' },
+    { name: 'Nordic Hoops Gear', weekly: Math.round(28000 * mult), winBonus: Math.round(38000 * mult), desc: 'Tulospalkkio voitoista' },
+    { name: 'Baltic Air', weekly: Math.round(35000 * mult), winBonus: Math.round(25000 * mult), desc: 'Tasapainoinen sopimus' }
   ];
 }
 
@@ -1368,29 +1373,23 @@ function loadGame() {
       state.youth.forEach(ensurePlayerData);
       state.transferList.forEach(ensurePlayerData);
       if (!state.history.seasonLog) state.history.seasonLog = [];
+      if (typeof state.debt !== 'number') state.debt = 0;
 
-      if (!state.economyV5) {
+      if (!state.economyV6) {
         state.roster.forEach(p => {
-          p.ovr = Math.max(45, p.ovr - 8);
           p.salary = calcPlayerSalary(p.ovr, !!p.isHomegrown && p.age <= 22);
           p.value = calcPlayerValue(p.ovr, p.pot, p.age, false);
         });
         state.youth.forEach(p => {
-          p.ovr = Math.max(45, p.ovr - 8);
           p.salary = calcPlayerSalary(p.ovr, true);
           p.value = calcPlayerValue(p.ovr, p.pot, p.age, true);
         });
-        state.transferList.forEach(p => {
-          p.ovr = Math.max(45, p.ovr - 8);
-          p.salary = calcPlayerSalary(p.ovr, false);
-          p.value = calcPlayerValue(p.ovr, p.pot, p.age, false);
-          p.askingPrice = roundTo5k(p.value * (1.08 + Math.random() * 0.22));
-          p.minPrice = roundTo5k(p.value * (0.82 + Math.random() * 0.16));
-        });
-        state.league.teams.forEach(t => {
-          if (t.id !== 'PLAYER') t.rating = Math.max(48, t.rating - 8);
-        });
-        state.economyV5 = true;
+        state.sponsorOffers = generateSponsors(state.tier);
+        if (state.sponsor) {
+          state.sponsor.weekly = Math.round(state.sponsor.weekly * 0.45);
+          state.sponsor.winBonus = Math.round(state.sponsor.winBonus * 0.45);
+        }
+        state.economyV6 = true;
         saveGame();
       }
       return;
@@ -1626,7 +1625,7 @@ function sellPlayer(id) {
   if (posCounts[p.pos] <= MIN_PER_POSITION) {
     return showToast(`Pelipaikalla ${p.pos} pitää olla vähintään ${MIN_PER_POSITION} pelaajaa!`);
   }
-  const fee = roundTo5k(p.value * 0.85);
+  const fee = roundTo5k(p.value * 0.72);
   state.roster.splice(idx, 1);
   state.cash += fee;
   saveGame();
@@ -1882,8 +1881,8 @@ function submitOffer() {
 /* ================= YOUTH ACADEMY ================= */
 
 function renderYouthTeam() {
-  const upgradeCost = state.youthLevel * 300000;
-  const devChance = Math.round((0.18 + state.youthLevel * 0.08) * 100);
+  const upgradeCost = state.youthLevel * 600000;
+  const devChance = Math.round((0.07 + state.youthLevel * 0.04) * 100);
   const wkChancePct = ((WONDERKID_CHANCE[state.youthLevel] || 0) * 100).toFixed(1).replace('.0', '').replace('.', ',');
   const wkLabel = state.youthLevel === 5 ? '12,5 % (1/8)' : `${wkChancePct} %`;
 
@@ -1900,7 +1899,7 @@ function renderYouthTeam() {
         </button>
       </div>
       <div class="muted" style="margin-bottom:10px;">
-        Juniorit kehittyvät automaattisesti joka viikko akatemiassa. Edustukseen nostettuna heidän palkkansa pysyy edullisena ja markkina-arvonsa nousee ammattilaistasolle.
+        Juniorit kehittyvät hitaasti akatemiassa joka viikko. Edustukseen nostettuna heidän palkkansa pysyy edullisena.
       </div>
       <button class="btn btn-secondary btn-full" onclick="runYouthTryout()" ${(state.youth.length >= 6 || state.cash < YOUTH_TRYOUT_COST) ? 'disabled' : ''}>
         ${state.youth.length >= 6 ? 'Akatemia täynnä (6/6)' : `Järjestä tryout-leiri (+1 lupaus, ${fmtMoney(YOUTH_TRYOUT_COST)})`}
@@ -1913,7 +1912,7 @@ function renderYouthTeam() {
   }
   [...state.youth].sort((a, b) => b.pot - a.pot).forEach(p => {
     ensurePlayerData(p);
-    const sellPrice = roundTo5k(p.value * 0.9);
+    const sellPrice = roundTo5k(p.value * 0.85);
     const isWonderkid = p.pot > 90;
     html += `
       <div class="list-item" style="${isWonderkid ? 'border:1px solid rgba(245,158,11,0.45);' : ''}">
@@ -1968,7 +1967,7 @@ function sellYouth(id) {
   const idx = state.youth.findIndex(p => p.id === id);
   if (idx === -1) return;
   const p = state.youth.splice(idx, 1)[0];
-  const fee = roundTo5k(p.value * 0.9);
+  const fee = roundTo5k(p.value * 0.85);
   state.cash += fee;
   saveGame();
   showToast(`Akatemiakasvatti ${p.name} myyty hintaan ${fmtMoney(fee)}!`);
@@ -1977,7 +1976,7 @@ function sellYouth(id) {
 }
 
 function developAcademyWeekly() {
-  const chance = 0.18 + state.youthLevel * 0.08;
+  const chance = 0.07 + state.youthLevel * 0.04;
   state.youth.forEach(p => {
     if (p.ovr < p.pot && Math.random() < chance) {
       p.ovr += 1;
@@ -2132,7 +2131,7 @@ function renderManager() {
     <div class="panel-title" style="margin-top:14px;">Vapaat päävalmentajat</div>
   `;
   state.coachMarket.forEach(m => {
-    const signFee = m.salary * 10;
+    const signFee = m.salary * 14;
     html += `
       <div class="list-item">
         <div style="min-width:0;">
@@ -2154,7 +2153,7 @@ function hireCoach(id) {
   const idx = state.coachMarket.findIndex(c => c.id === id);
   if (idx === -1) return;
   const c = state.coachMarket[idx];
-  const signFee = c.salary * 10;
+  const signFee = c.salary * 14;
   if (state.cash < signFee) return showToast('Kassa ei riitä!');
   state.cash -= signFee;
   state.coach = c;
@@ -2170,10 +2169,10 @@ function renderPlayerTraining() {
   let html = `
     <div class="panel">
       <div class="panel-title">Viikkoharjoitus</div>
-      <div class="muted">Harjoituskeskuksen taso ${state.trainingLevel} antaa paremman todennäköisyyden kehitykselle. Voit järjestää yhden erikoisharjoituksen viikossa.</div>
+      <div class="muted">Harjoituskeskuksen taso ${state.trainingLevel} parantaa kehitystodennäköisyyttä. Kehitys vaatii pitkäjänteisyyttä.</div>
       <div style="margin-top:10px;">
         <button class="btn btn-full" onclick="runTeamTraining()" ${state.trainedThisWeek ? 'disabled' : ''}>
-          ${state.trainedThisWeek ? 'Harjoiteltu tällä viikolla ✓' : 'Järjestä tehotreenit (€ 15k)'}
+          ${state.trainedThisWeek ? 'Harjoiteltu tällä viikolla ✓' : `Järjestä tehotreenit (${fmtMoney(TRAINING_WEEK_COST)})`}
         </button>
       </div>
     </div>
@@ -2196,12 +2195,12 @@ function renderPlayerTraining() {
 
 function runTeamTraining() {
   if (state.trainedThisWeek) return;
-  if (state.cash < 15000) return showToast('Kassa ei riitä (€ 15k).');
-  state.cash -= 15000;
+  if (state.cash < TRAINING_WEEK_COST) return showToast(`Kassa ei riitä (${fmtMoney(TRAINING_WEEK_COST)}).`);
+  state.cash -= TRAINING_WEEK_COST;
   state.trainedThisWeek = true;
   let improved = [];
   state.roster.forEach(p => {
-    const chance = 0.16 + state.trainingLevel * 0.06 + (p.age <= 23 ? 0.12 : 0);
+    const chance = 0.08 + state.trainingLevel * 0.035 + (p.age <= 23 ? 0.05 : 0);
     if (p.ovr < p.pot && Math.random() < chance) {
       p.ovr += 1;
       p.salary = calcPlayerSalary(p.ovr, !!p.isHomegrown);
@@ -2281,12 +2280,12 @@ function upgradeFacility(key, cost) {
 }
 
 function renderTrainingCenter() {
-  const cost = state.trainingLevel * 350000;
+  const cost = state.trainingLevel * 650000;
   const html = `
     <div class="panel">
       <div class="panel-title">Harjoituskeskus – Taso ${state.trainingLevel} / 5</div>
       <div class="muted" style="margin-bottom:12px;">
-        Parantaa pelaajien kehitysnopeutta viikkoharjoituksissa ja kauden vaihtuessa.
+        Parantaa pelaajien kehitysnopeutta viikkoharjoituksissa. Korkeampi taso kasvattaa myös viikoittaista ylläpitokulua.
       </div>
       <button class="btn btn-full" onclick="upgradeFacility('trainingLevel', ${cost})" ${(state.trainingLevel >= 5 || state.cash < cost) ? 'disabled' : ''}>
         ${state.trainingLevel >= 5 ? 'Maksimitaso saavutettu' : `Päivitä tasolle ${state.trainingLevel + 1} (${fmtMoney(cost)})`}
@@ -2297,8 +2296,8 @@ function renderTrainingCenter() {
 }
 
 function renderStore() {
-  const cost = state.storeLevel * 250000;
-  const estIncome = Math.round(state.fans * (2.2 + state.storeLevel * 1.4));
+  const cost = state.storeLevel * 500000;
+  const estIncome = Math.round(state.fans * (0.9 + state.storeLevel * 0.65));
   const html = `
     <div class="panel">
       <div class="panel-title">Seurakauppa & Fanituotteet – Taso ${state.storeLevel} / 5</div>
@@ -2313,7 +2312,7 @@ function renderStore() {
 }
 
 function renderArena() {
-  const cost = state.arenaLevel * 550000;
+  const cost = state.arenaLevel * 950000;
   const cap = getArenaCapacity();
   const html = `
     <div class="panel">
@@ -2345,18 +2344,18 @@ function changeTicket(delta) {
 }
 
 function renderScouting() {
-  const cost = state.scoutingLevel * 280000;
+  const cost = state.scoutingLevel * 550000;
   const html = `
     <div class="panel">
       <div class="panel-title">Kykyjenetsintä – Taso ${state.scoutingLevel} / 5</div>
       <div class="muted" style="margin-bottom:12px;">
-        Korkeampi taso tuo siirtomarkkinoille parempia ja laadukkaampia vahvistuksia Euroopasta ja USA:sta.
+        Korkeampi taso tuo siirtomarkkinoille parempia vahvistuksia Euroopasta ja USA:sta.
       </div>
       <button class="btn btn-full" style="margin-bottom:8px;" onclick="upgradeFacility('scoutingLevel', ${cost})" ${(state.scoutingLevel >= 5 || state.cash < cost) ? 'disabled' : ''}>
         ${state.scoutingLevel >= 5 ? 'Maksimitaso saavutettu' : `Päivitä tasolle ${state.scoutingLevel + 1} (${fmtMoney(cost)})`}
       </button>
-      <button class="btn btn-secondary btn-full" onclick="refreshScouts()" ${state.cash < 30000 ? 'disabled' : ''}>
-        Etsi uusia pelaajia nyt (€ 30k)
+      <button class="btn btn-secondary btn-full" onclick="refreshScouts()" ${state.cash < 50000 ? 'disabled' : ''}>
+        Etsi uusia pelaajia nyt (€ 50k)
       </button>
     </div>
   `;
@@ -2364,8 +2363,8 @@ function renderScouting() {
 }
 
 function refreshScouts() {
-  if (state.cash < 30000) return;
-  state.cash -= 30000;
+  if (state.cash < 50000) return;
+  state.cash -= 50000;
   state.transferList = generateTransferList(state.tier, state.scoutingLevel);
   saveGame();
   showToast('Uusi pelaajalista päivitetty siirtomarkkinoille!');
@@ -2375,11 +2374,13 @@ function refreshScouts() {
 function renderFinances() {
   const f = state.lastWeekFinance;
   const totalWages = state.roster.reduce((s, p) => s + p.salary, 0) + state.coach.salary;
+  const weeklyInterest = Math.round((state.debt || 0) * LOAN_WEEKLY_INTEREST);
   const html = `
     <div class="panel">
       <div class="panel-title">Kassatilanne</div>
       <div style="font-size:26px;font-weight:900;color:${state.cash < 0 ? 'var(--red)' : 'var(--green)'};">${fmtMoney(state.cash)}</div>
       <div class="small" style="margin-top:4px;">Viikoittaiset palkkakulut: ${fmtMoney(totalWages)} / vk</div>
+      ${state.debt > 0 ? `<div class="small" style="color:var(--red);margin-top:2px;">Pankkilaina: ${fmtMoney(state.debt)} (korko ${fmtMoney(weeklyInterest)}/vk)</div>` : ''}
     </div>
     <div class="panel">
       <div class="panel-title">Edellisen viikon tuloslaskelma</div>
@@ -2389,21 +2390,44 @@ function renderFinances() {
       <div class="row-between" style="padding:4px 0;"><span class="muted">TV-rahat</span><span style="color:var(--green)">+${fmtMoney(f.tv)}</span></div>
       <div class="row-between" style="padding:4px 0;"><span class="muted">Palkat</span><span style="color:var(--red)">-${fmtMoney(f.wages)}</span></div>
       <div class="row-between" style="padding:4px 0;"><span class="muted">Ylläpito</span><span style="color:var(--red)">-${fmtMoney(f.upkeep)}</span></div>
+      ${f.interest ? `<div class="row-between" style="padding:4px 0;"><span class="muted">Lainakorot</span><span style="color:var(--red)">-${fmtMoney(f.interest)}</span></div>` : ''}
       <hr style="border:0;border-top:1px solid #2b2f34;margin:8px 0;">
       <div class="row-between"><strong>Netto</strong><strong style="color:${f.net >= 0 ? 'var(--green)' : 'var(--red)'};">${f.net >= 0 ? '+' : ''}${fmtMoney(f.net)}</strong></div>
     </div>
     <div class="panel">
-      <div class="panel-title">Rahoitus</div>
-      <button class="btn btn-amber btn-full" onclick="takeInvestment()">Hae sijoittajapaketti (+€ 500k)</button>
+      <div class="panel-title">Pankkilaina (2 % viikkokorko)</div>
+      <div class="small" style="margin-bottom:8px;">Maksimilaina: ${fmtMoney(MAX_DEBT)} • Nykyinen velka: ${fmtMoney(state.debt || 0)}</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-amber" style="flex:1;padding:10px;" onclick="takeLoan()" ${(state.debt || 0) + LOAN_CHUNK > MAX_DEBT ? 'disabled' : ''}>
+          Ota laina (+${fmtMoney(LOAN_CHUNK)})
+        </button>
+        <button class="btn btn-secondary" style="flex:1;padding:10px;" onclick="repayLoan()" ${(state.debt || 0) <= 0 || state.cash < Math.min(state.debt, LOAN_CHUNK) ? 'disabled' : ''}>
+          Maksa takaisin
+        </button>
+      </div>
     </div>
   `;
   openModal('Talous', html);
 }
 
-function takeInvestment() {
-  state.cash += 500000;
+function takeLoan() {
+  if ((state.debt || 0) + LOAN_CHUNK > MAX_DEBT) return showToast('Lainakatto saavutettu!');
+  state.debt = (state.debt || 0) + LOAN_CHUNK;
+  state.cash += LOAN_CHUNK;
   saveGame();
-  showToast('Sijoittajat pumppasivat € 500k kassaan!');
+  showToast(`Pankkilaina ${fmtMoney(LOAN_CHUNK)} nostettu (2 % viikkokorko).`);
+  renderFinances();
+  renderDashboard();
+}
+
+function repayLoan() {
+  if (!state.debt) return;
+  const pay = Math.min(state.debt, LOAN_CHUNK);
+  if (state.cash < pay) return showToast('Kassa ei riitä lyhennykseen!');
+  state.cash -= pay;
+  state.debt -= pay;
+  saveGame();
+  showToast(`Lainaa lyhennetty ${fmtMoney(pay)}.`);
   renderFinances();
   renderDashboard();
 }
@@ -2476,12 +2500,12 @@ function renderStandings() {
 
 function renderDailyBonus() {
   const canClaim = state.bonusClaimedWeek < state.week;
-  const reward = 45000 + state.tier * 40000;
+  const reward = 15000 + state.tier * 15000;
   const html = `
     <div class="panel" style="text-align:center;padding:20px 14px;">
       <div style="font-size:38px;margin-bottom:8px;">💰</div>
       <div style="font-size:17px;font-weight:800;margin-bottom:6px;">Viikon puheenjohtajabonus</div>
-      <div class="muted" style="margin-bottom:16px;">Kerää ylimääräinen kassabonus jokaisella peliviikolla.</div>
+      <div class="muted" style="margin-bottom:16px;">Kerää pieni lisätuki kassaan kerran peliviikossa.</div>
       <button class="btn btn-full" onclick="claimBonus(${reward})" ${!canClaim ? 'disabled' : ''}>
         ${canClaim ? `Lunasta ${fmtMoney(reward)}` : 'Lunastettu tällä viikolla ✓'}
       </button>
@@ -2742,27 +2766,28 @@ function finishMatch(m) {
     if (!h.biggestWin || margin > h.biggestWin.margin) {
       h.biggestWin = { margin, score: `${myScore}–${oppScore}`, opp: oppName };
     }
-    state.fans = Math.min(25000, state.fans + rand(60, 180));
+    state.fans = Math.min(25000, state.fans + rand(20, 65));
   } else {
     h.losses++;
     if (playerIsHome) h.homeL++; else h.awayL++;
     h.currentStreak = 0;
-    state.fans = Math.max(800, state.fans - rand(20, 70));
+    state.fans = Math.max(800, state.fans - rand(25, 65));
   }
 
   const cap = getArenaCapacity();
-  const priceFactor = Math.max(0.35, 1.25 - (state.ticketPrice - 15) * 0.02);
+  const priceFactor = Math.max(0.28, 1.15 - (state.ticketPrice - 14) * 0.025);
   const attendance = playerIsHome ? Math.min(cap, Math.round(state.fans * priceFactor)) : 0;
   const tickets = attendance * state.ticketPrice;
-  const merch = Math.round(state.fans * (2.2 + state.storeLevel * 1.4));
+  const merch = Math.round(state.fans * (0.9 + state.storeLevel * 0.65));
   const sponsor = state.sponsor ? state.sponsor.weekly + (playerWon ? state.sponsor.winBonus : 0) : 0;
   const tv = TIERS[state.tier].tvBonus;
   const wages = state.roster.reduce((s, p) => s + p.salary, 0) + state.coach.salary;
-  const upkeep = (state.arenaLevel + state.trainingLevel + state.youthLevel + state.scoutingLevel) * 14000;
-  const net = tickets + merch + sponsor + tv - wages - upkeep;
+  const upkeep = (state.arenaLevel + state.trainingLevel + state.youthLevel + state.scoutingLevel + state.storeLevel) * 24000 + state.tier * 45000;
+  const interest = Math.round((state.debt || 0) * LOAN_WEEKLY_INTEREST);
+  const net = tickets + merch + sponsor + tv - wages - upkeep - interest;
 
   state.cash += net;
-  state.lastWeekFinance = { tickets, merch, sponsor, tv, wages, upkeep, net };
+  state.lastWeekFinance = { tickets, merch, sponsor, tv, wages, upkeep, interest, net };
   state.trainedThisWeek = false;
 
   developAcademyWeekly();
@@ -2906,15 +2931,15 @@ function startNewSeason() {
   state.roster.forEach(p => {
     p.age++;
     p.stats = emptyStats();
-    if (p.age <= 24 && p.ovr < p.pot) p.ovr += rand(1, 2);
-    else if (p.age >= 32) p.ovr = Math.max(45, p.ovr - rand(1, 2));
+    if (p.age <= 24 && p.ovr < p.pot && Math.random() < 0.65) p.ovr += 1;
+    else if (p.age >= 31) p.ovr = Math.max(45, p.ovr - rand(1, 2));
     p.salary = calcPlayerSalary(p.ovr, !!p.isHomegrown && p.age <= 22);
     p.value = calcPlayerValue(p.ovr, p.pot, p.age, false);
   });
 
   state.youth.forEach(p => {
     p.age++;
-    if (p.ovr < p.pot) p.ovr = Math.min(p.pot, p.ovr + rand(1, 2));
+    if (p.ovr < p.pot && Math.random() < 0.7) p.ovr = Math.min(p.pot, p.ovr + 1);
     p.salary = calcPlayerSalary(p.ovr, true);
     p.value = calcPlayerValue(p.ovr, p.pot, p.age, true);
   });
